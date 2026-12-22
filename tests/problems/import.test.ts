@@ -84,7 +84,7 @@ describe.concurrent('import', () => {
 
     const cancelled = begin();
     expect(await cancelled.start(titled('Version 2'))).toEqual(
-      { step: 'exists', id: 'dummy-add', title: 'Version 2', published: 'Dummy Add', draft: null });
+      { step: 'exists', id: 'dummy-add', title: 'Version 2', published: 'Dummy Add', bundled: false, draft: null });
     expect(await cancelled.decide('cancel')).toEqual({ step: 'cancelled' });
     expect(await cancelled.decide('replace')).toMatchObject({ step: 'error' });
     expect(store.has('drafts', 'dummy-add')).toBe(false);

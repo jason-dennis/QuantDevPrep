@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "task-runner",
+  "title": "Task Runner",
+  "category": "Concurrency",
+  "description": "Our services have a lot of small jobs that should not block the main thread. Write a class that owns a few worker threads and runs these jobs. I will ask what happens at shutdown, when a job fails, and when a job has to wait.",
+  "difficulty": "Hard",
+  "mode": "multi",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": true,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Run jobs"
+    },
+    {
+      "title": "Important jobs and failing jobs"
+    },
+    {
+      "title": "Jobs that wait"
+    }
+  ]
+}

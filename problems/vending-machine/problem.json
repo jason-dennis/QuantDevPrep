@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "vending-machine",
+  "title": "Vending Machine",
+  "category": "Classic OOD",
+  "description": "Write the software of a snack machine. It sounds easy, and the first version is. Then we run out of coins, and somebody has to empty the machine. All amounts are in cents.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Sell snacks"
+    },
+    {
+      "title": "The machine runs out of coins"
+    },
+    {
+      "title": "Service mode"
+    }
+  ]
+}

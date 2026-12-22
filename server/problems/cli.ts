@@ -3,9 +3,10 @@
 //   npm run import -- --list
 import { readFile } from 'node:fs/promises';
 import { openDatabase } from '../db.ts';
-import { defaultDataDir } from '../paths.ts';
+import { bundledDir, defaultDataDir } from '../paths.ts';
 import { JobQueue } from '../runner/queue.ts';
 import { detectToolchain } from '../runner/toolchain.ts';
+import { loadBundled } from './bundled.ts';
 import { ImportJob } from './import.ts';
 import { ProblemStore } from './store.ts';
 
@@ -21,7 +22,7 @@ async function main(): Promise<number> {
   const dataDir = defaultDataDir();
   console.log(`Data folder: ${dataDir}`);
   const db = openDatabase(dataDir);
-  const store = new ProblemStore(dataDir, db);
+  const store = new ProblemStore(dataDir, db, (await loadBundled(bundledDir())).problems);
   await store.open();
 
   if (!zip) {
@@ -42,7 +43,7 @@ async function main(): Promise<number> {
   });
   let state = await job.start(zip);
   if (state.step === 'exists') {
-    const where = [state.published !== null && 'published', state.draft !== null && 'a draft'].filter(Boolean).join(' and ');
+    const where = [state.published !== null && (state.bundled ? 'bundled' : 'published'), state.draft !== null && 'a draft'].filter(Boolean).join(' and ');
     console.log(`The id "${state.id}" already exists (${where}).`);
     if (!args.includes('--replace')) {
       await job.decide('cancel');

@@ -1,8 +1,10 @@
 import { existsSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.ts';
 import { openDatabase } from './db.ts';
-import { defaultDataDir } from './paths.ts';
+import { bundledDir, defaultDataDir } from './paths.ts';
+import { formatIssues, loadBundled } from './problems/bundled.ts';
 import { ProblemStore } from './problems/store.ts';
 import { detectToolchain } from './runner/toolchain.ts';
 
@@ -14,7 +16,8 @@ async function main(): Promise<void> {
 
   const dataDir = defaultDataDir();
   const db = openDatabase(dataDir);
-  const store = new ProblemStore(dataDir, db);
+  const { problems, skipped } = await loadBundled(bundledDir());
+  const store = new ProblemStore(dataDir, db, problems);
   await store.open();
   const toolchain = detectToolchain();
   const app = buildApp({ db, store, toolchain, port });
@@ -35,7 +38,9 @@ async function main(): Promise<void> {
     if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error;
     throw new Error(`Port ${port} is already in use. Is QuantDevPrep already running? To use another port: QDP_PORT=4748 npm start`);
   }
-  console.log(`QuantDevPrep is running at http://localhost:${port}\nData folder: ${dataDir}`);
+  console.log(`QuantDevPrep is running at http://localhost:${port}\nData folder: ${dataDir}\nBundled problems: ${problems.size}`);
+  for (const { folder, issues } of skipped)
+    console.log(`\nSkipped ${join(bundledDir(), folder)}, because it is not valid:\n${formatIssues(issues, '(folder)')}\n`);
 
   const found = await toolchain;
   if (!found.ok) console.log(`\n${found.message}\nThe app works without it, but cannot import problems or run code.`);

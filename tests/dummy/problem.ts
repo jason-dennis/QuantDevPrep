@@ -1,4 +1,4 @@
-/** A minimal problem for tests and manual checks. The app never contains it. */
+/** A minimal problem for tests and manual checks. It is never bundled. */
 export function dummyManifest() {
   return {
     formatVersion: 1,

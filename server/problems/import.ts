@@ -10,7 +10,7 @@ export type ImportState =
   | { step: 'checking' }
   | { step: 'invalid'; issues: Issue[] }
   /** The id is taken. Nothing happens until the user decides. */
-  | { step: 'exists'; id: string; title: string; published: string | null; draft: string | null }
+  | { step: 'exists'; id: string; title: string; published: string | null; bundled: boolean; draft: string | null }
   | { step: 'verifying'; id: string; title: string; stageTitles: string[]; progress: VerificationProgress | null }
   | { step: 'failed'; id: string; title: string; failure: VerificationFailure }
   | { step: 'ready'; id: string; title: string; notChecked: SanitizerName[] }
@@ -70,7 +70,7 @@ export class ImportJob {
       const [published, draft] = [await titleOf('problems'), await titleOf('drafts')];
       if (published !== null || draft !== null) {
         this.waiting = { problem, files: read.files };
-        return this.set({ step: 'exists', id, title, published, draft });
+        return this.set({ step: 'exists', id, title, published, bundled: store.usesBundled(id), draft });
       }
       await this.verify(problem, read.files);
     });

@@ -3,3 +3,5 @@ dist/
 .DS_Store
 build/
 /design/
+# Unfinished writes of add-problem
+/problems/.*

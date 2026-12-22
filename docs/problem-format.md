@@ -1,6 +1,6 @@
 # Problem format, version 1
 
-A problem is a zip with a `problem.json`, starter code, and one folder per stage. This page describes everything the import accepts. A [complete example](#complete-example) is at the end.
+A problem is a zip, or a folder in `problems/`, with a `problem.json`, starter code, and one folder per stage. This page describes everything the app accepts. A [complete example](#complete-example) is at the end.
 
 > Importing a problem compiles and runs the code in the zip on your computer, without a sandbox. Only import zips you trust.
 
@@ -204,6 +204,18 @@ Time limits: 60 s to compile each file, 10 s per test, 60 s for all tests of a s
 A sanitizer that your computer cannot run is skipped, and the import says so.
 
 If everything passes, the problem is saved as a draft. You can review it and then publish it.
+
+## Problems in the repository
+
+The folder `problems/` holds the bundled problems. Each one is unpacked in `problems/<id>/`, with `problem.json` directly inside, and the folder name must be the `id`. Files next to these folders, such as `problems/README.md`, are ignored.
+
+- **At startup** the app reads this folder and checks only the format. It compiles nothing. An invalid problem is skipped, and the terminal shows why.
+- **`npm run add-problem -- file.zip`** makes both checks above, then unpacks the zip into `problems/<id>/`. It asks before it replaces a problem.
+- **`npm run check-problems`** makes both checks for every bundled problem and prints a summary. Add ids to check only those: `npm run check-problems -- slot-map spsc-queue`.
+
+Progress, submissions, notes and code are never stored here. They are in `~/.quantdevprep`, linked by `id`, so do not change the `id` of a problem.
+
+A problem that you import in the app with the `id` of a bundled one is stored in `~/.quantdevprep/problems/<id>/` and used instead. To return to the bundled version, stop the app and delete that folder.
 
 ## Complete example
 

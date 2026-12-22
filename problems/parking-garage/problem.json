@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "parking-garage",
+  "title": "Parking Garage",
+  "category": "Classic OOD",
+  "description": "We operate parking garages with several levels. Your job is the software at the barrier: it decides where a vehicle goes, and later what it pays. I care about how you split the responsibilities, because I will keep changing the rules.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Park and leave"
+    },
+    {
+      "title": "Add pricing"
+    },
+    {
+      "title": "Drive the signs"
+    }
+  ]
+}

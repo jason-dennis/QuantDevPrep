@@ -53,7 +53,8 @@ function readContent(zip: ZipFile, entry: Entry): Promise<Buffer> {
   });
 }
 
-function decode(data: Buffer): string | null {
+/** Returns null if the data is not UTF-8. */
+export function decode(data: Buffer): string | null {
   try {
     return new TextDecoder('utf-8', { fatal: true }).decode(data);
   } catch {

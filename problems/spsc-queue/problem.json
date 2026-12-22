@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "spsc-queue",
+  "title": "Single-Producer Queue",
+  "category": "Concurrency",
+  "description": "One thread reads packets from the network, and one thread makes decisions. Between them is a queue, and every nanosecond counts. Because there is exactly one writer and one reader, it works without any lock. You should be able to justify every memory order you write.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": true,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "One in, one out"
+    },
+    {
+      "title": "Several at once"
+    },
+    {
+      "title": "Without copying"
+    }
+  ]
+}

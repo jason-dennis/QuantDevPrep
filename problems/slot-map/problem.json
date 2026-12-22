@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "slot-map",
+  "title": "Slot Map",
+  "category": "Low-latency & Memory",
+  "description": "Our order gateway keeps many small objects that come and go. Pointers to them are dangerous, because an object can be gone, and hash maps are slow to walk through. Build a container that gives out handles instead: small values that know when their object no longer exists.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Handles that expire"
+    },
+    {
+      "title": "Walk through all objects"
+    },
+    {
+      "title": "Handles in 32 bits"
+    }
+  ]
+}

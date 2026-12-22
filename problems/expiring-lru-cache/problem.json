@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "expiring-lru-cache",
+  "title": "Expiring LRU Cache",
+  "category": "Low-latency & Memory",
+  "description": "Loading reference data from the database is slow, so we keep the most useful entries in memory. We begin with the cache everybody knows. Then entries get old, and then some entries turn out to be much bigger than others.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Least recently used"
+    },
+    {
+      "title": "Entries get old"
+    },
+    {
+      "title": "Entries have a weight"
+    }
+  ]
+}

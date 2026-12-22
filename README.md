@@ -6,10 +6,10 @@ You solve a problem in stages, in an editor in your browser. Your code is compil
 
 ![The workspace with the problem on the left, the editor on the right and the test results below](docs/workspace.png)
 
-The app comes without problems. You import them as zip files.
+The repository comes with 12 original problems, listed in [problems/README.md](problems/README.md). You can add your own as zip files.
 
 > [!WARNING]
-> **QuantDevPrep is not a sandbox.** It compiles and runs C++ code directly on your computer, with your user's permissions. Importing a problem already runs the code in its zip.
+> **QuantDevPrep is not a sandbox.** It compiles and runs C++ code directly on your computer, with your user's permissions. Importing or checking a problem already runs its code.
 >
 > - Only import zips you trust.
 > - Never expose the app to the internet or to other computers. It listens only on `127.0.0.1` and has no login. Do not put it behind a proxy, a tunnel or port forwarding.
@@ -39,7 +39,7 @@ npm install
 npm start
 ```
 
-Open http://localhost:4747. Press Ctrl+C in the terminal to stop the app. Problems, code and submissions are stored in `~/.quantdevprep`.
+Open http://localhost:4747. Press Ctrl+C in the terminal to stop the app. Your code, notes, progress, submissions and imported problems are stored in `~/.quantdevprep`, so they survive a `git pull`. Restart the app after a pull to load new problems.
 
 ## Add a problem
 
@@ -47,10 +47,27 @@ Open http://localhost:4747. Press Ctrl+C in the terminal to stop the app. Proble
 2. Open **Add problem** and choose the zip. The app checks the files, then runs the model solution of every stage against its tests.
 3. Review the draft and publish it.
 
+If the id belongs to a problem that you already have, the app asks whether to replace it. Your progress is kept. An imported problem is used instead of a bundled one with the same id, and the files in `problems/` do not change.
+
 To try the app with a tiny example, run this and import `build/dummy.zip`:
 
 ```sh
 npm run dummy-zip
+```
+
+### In the repository
+
+The bundled problems are normal folders, `problems/<id>/`. This command checks a zip in the same way and unpacks it there. It asks before it replaces a problem.
+
+```sh
+npm run add-problem -- file.zip
+```
+
+These commands verify all bundled problems, or only the given ones:
+
+```sh
+npm run check-problems
+npm run check-problems -- slot-map spsc-queue
 ```
 
 ## How the C++ runner works

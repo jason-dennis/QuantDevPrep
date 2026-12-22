@@ -3,7 +3,8 @@ import type {
   ActivityRow, CodeFile, Dashboard, ProblemList, ProblemRow, SanitizerName, SubmissionDetail, SubmissionResult, SubmissionRow,
 } from './api-types.ts';
 import type { Db } from './db.ts';
-import type { ProblemStore, StoredProblem } from './problems/store.ts';
+import type { Problem } from './problems/format.ts';
+import type { ProblemStore } from './problems/store.ts';
 import type { SanitizerStatus } from './runner/types.ts';
 import type { RunView } from './workspace/view.ts';
 
@@ -19,7 +20,7 @@ export async function listProblems(db: Db, store: ProblemStore): Promise<Problem
     { id: string; passed: number }[]).map((r) => [r.id, r.passed]));
   const attempts = new Map((db.prepare('SELECT problem_id AS id, max(created_at) AS last FROM submissions GROUP BY problem_id').all() as
     { id: string; last: string }[]).map((r) => [r.id, r.last]));
-  const row = ({ manifest: m }: StoredProblem, draft: boolean): ProblemRow => {
+  const row = ({ manifest: m }: Problem, draft: boolean): ProblemRow => {
     const passed = draft ? 0 : Math.min(progress.get(m.id) ?? 0, m.stages.length);
     return {
       id: m.id, title: m.title, category: m.category, difficulty: m.difficulty,

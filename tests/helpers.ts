@@ -4,7 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../server/app.ts';
 import { openDatabase, type Db } from '../server/db.ts';
-import { parseProblem } from '../server/problems/format.ts';
+import { parseProblem, type Problem } from '../server/problems/format.ts';
 import { ProblemStore } from '../server/problems/store.ts';
 import type { ToolchainResult } from '../server/runner/toolchain.ts';
 import type { RunView } from '../server/workspace/view.ts';
@@ -41,10 +41,10 @@ export function addSubmission(db: Db, change: Change = {}): number {
 }
 
 /** The whole server on a temporary data folder. */
-export async function testServer(toolchain: Promise<ToolchainResult>) {
+export async function testServer(toolchain: Promise<ToolchainResult>, bundled = new Map<string, Problem>()) {
   const dataDir = await mkdtemp(join(tmpdir(), 'quantdevprep-data-'));
   const db = openDatabase(dataDir);
-  const store = new ProblemStore(dataDir, db);
+  const store = new ProblemStore(dataDir, db, bundled);
   await store.open();
   const port = await freePort();
   const app = buildApp({ db, store, toolchain, port });

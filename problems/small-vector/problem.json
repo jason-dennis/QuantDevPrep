@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "small-vector",
+  "title": "Small Vector",
+  "category": "Low-latency & Memory",
+  "description": "Most of our lists have fewer than eight elements, but `std::vector` asks the heap for memory every time. Write a vector that keeps the first `N` elements inside itself and uses the heap only when it has to. This is a question about object lifetimes, so I will look closely at constructors and destructors.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Inside first, then the heap"
+    },
+    {
+      "title": "Copy and move"
+    },
+    {
+      "title": "Change the middle"
+    }
+  ]
+}

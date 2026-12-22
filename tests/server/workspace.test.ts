@@ -5,6 +5,7 @@ import { detectToolchain, type ToolchainResult } from '../../server/runner/toolc
 import type { JobResult } from '../../server/runner/types.ts';
 import { toView } from '../../server/workspace/view.ts';
 import { dummyFiles, dummyManifest } from '../dummy/problem.ts';
+import { zipFiles } from '../dummy/zip-writer.ts';
 import { testServer } from '../helpers.ts';
 
 let toolchain: Promise<ToolchainResult>;
@@ -207,4 +208,25 @@ test('without a compiler a run says why', async () => {
   } finally {
     await other.close();
   }
+});
+
+test('work on a bundled problem is kept by its id, also when an import takes its place', async () => {
+  await server.close();
+  server = await testServer(toolchain, new Map([['dummy-add', problem!]]));
+  await save({ 'src/add.cpp': solution(1)['src/add.cpp']! });
+  expect(await run('submit', solution(1))).toMatchObject({ passed: true });
+  await request('PUT', `${URL}/notes`, { text: 'My note', diagram: { classes: [], lines: [] } });
+
+  const { id } = (await server.app.inject({
+    method: 'POST', url: '/api/imports', payload: zipFiles({ ...dummyFiles(), 'problem.json': JSON.stringify({ ...dummyManifest(), title: 'Mine' }) }),
+    headers: { host: `localhost:${server.port}`, 'content-type': 'application/zip' },
+  })).json<{ id: string }>();
+  const importEvents = request('GET', `/api/imports/${id}/events`);
+  await expect.poll(async () => (await request('POST', `/api/imports/${id}/decide`, { answer: 'cancel' })).status).toBe(200);
+  expect((await importEvents).body).toContain('"published":"Dummy Add","bundled":true');
+  expect((await view()).title).toBe('Dummy Add');
+
+  expect((await publish({ title: 'Mine' })).status).toBe(200);
+  expect(await view()).toMatchObject({ title: 'Mine', stagesPassed: 1, notes: { text: 'My note' } });
+  expect((await request('GET', '/api/problems')).json<ProblemList>().problems).toMatchObject([{ title: 'Mine', stagesPassed: 1, status: 'In progress' }]);
 });

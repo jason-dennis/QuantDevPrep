@@ -17,14 +17,18 @@ export interface StoredProblem extends Problem {
 export type Place = 'problems' | 'drafts';
 
 /**
- * Problems and drafts as normal folders:
- *   problems/<id>/   published
+ * Problems and drafts as normal folders in the data folder:
+ *   problems/<id>/   imported and published
  *   drafts/<id>/     verified, waiting to be published
  *   staging/         being written, moved into place when complete
  *   replaced/<id>/   the old version, only while a replacement is published
+ *
+ * The bundled problems of the repository are published too. They were read at
+ * startup and are never written. An imported problem with the same id is used
+ * instead of the bundled one.
  */
 export class ProblemStore {
-  constructor(readonly dataDir: string, private db: Db) {}
+  constructor(readonly dataDir: string, private db: Db, private bundled: ReadonlyMap<string, Problem> = new Map()) {}
 
   private path(...parts: string[]): string {
     return join(this.dataDir, ...parts);
@@ -52,12 +56,19 @@ export class ProblemStore {
   }
 
   has(place: Place, id: string): boolean {
-    return existsSync(this.folder(place, id));
+    return existsSync(this.folder(place, id)) || (place === 'problems' && this.bundled.has(id));
   }
 
-  async load(place: Place, id: string): Promise<StoredProblem | null> {
+  /** Whether the published version is the one from the repository. */
+  usesBundled(id: string): boolean {
+    return this.bundled.has(id) && !existsSync(this.folder('problems', id));
+  }
+
+  async load(place: 'drafts', id: string): Promise<StoredProblem | null>;
+  async load(place: Place, id: string): Promise<Problem | null>;
+  async load(place: Place, id: string): Promise<Problem | null> {
     const folder = this.folder(place, id);
-    if (!existsSync(folder)) return null;
+    if (!existsSync(folder)) return (place === 'problems' && this.bundled.get(id)) || null;
     const files: ProblemFiles = new Map();
     for (const entry of await readdir(folder, { recursive: true, withFileTypes: true })) {
       if (!entry.isFile() || entry.name === '.DS_Store') continue;
@@ -71,15 +82,17 @@ export class ProblemStore {
       const why = issues[0] ? `${issues[0].path}: ${issues[0].message}` : 'its files do not belong together';
       throw new Error(`The folder ${folder} was changed and cannot be read (${why}). Import the problem again.`);
     }
-    return { ...problem, verification: JSON.parse(verification) as Verification };
+    const stored: StoredProblem = { ...problem, verification: JSON.parse(verification) as Verification };
+    return stored;
   }
 
   /** Every readable problem, sorted by title. Damaged folders are listed separately. */
-  async list(place: Place): Promise<{ problems: StoredProblem[]; errors: string[] }> {
-    const problems: StoredProblem[] = [];
+  async list(place: Place): Promise<{ problems: Problem[]; errors: string[] }> {
     const errors: string[] = [];
-    for (const entry of await readdir(this.path(place), { withFileTypes: true })) {
-      if (!entry.isDirectory()) continue;
+    const entries = (await readdir(this.path(place), { withFileTypes: true })).filter((e) => e.isDirectory());
+    const own = new Set(entries.map((e) => e.name));
+    const problems = place === 'problems' ? [...this.bundled].filter(([id]) => !own.has(id)).map(([, problem]) => problem) : [];
+    for (const entry of entries) {
       try {
         const problem = await this.load(place, entry.name);
         if (problem) problems.push(problem);
@@ -115,7 +128,7 @@ export class ProblemStore {
   }
 
   /**
-   * Moves a draft into the problem list. Only the problem folder changes:
+   * Moves a draft into the published problems. Only the problem folder changes:
    * submissions, notes, code and progress are in the database under the same id.
    */
   async publish(id: string): Promise<void> {

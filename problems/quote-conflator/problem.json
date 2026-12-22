@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "quote-conflator",
+  "title": "Quote Conflator",
+  "category": "Trading",
+  "description": "Our market data feed is faster than some of our strategies. When a strategy falls behind, it should not work through old prices: it wants the newest quote of every symbol. We put a small component between the two. This is called conflation.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": true,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Keep only the newest quote"
+    },
+    {
+      "title": "Trades must not get lost"
+    },
+    {
+      "title": "Two threads"
+    }
+  ]
+}

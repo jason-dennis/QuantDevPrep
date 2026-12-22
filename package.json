@@ -12,6 +12,8 @@
     "test": "vite build --logLevel warn && vitest run",
     "typecheck": "tsc --noEmit",
     "import": "tsx server/problems/cli.ts",
+    "add-problem": "tsx server/problems/add-cli.ts",
+    "check-problems": "tsx server/problems/check-cli.ts",
     "dummy-zip": "tsx tests/dummy/build.ts",
     "start": "tsx server/main.ts",
     "build": "vite build",

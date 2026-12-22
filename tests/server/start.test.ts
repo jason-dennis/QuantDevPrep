@@ -1,11 +1,12 @@
 import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readdir, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
+import { dummyFiles } from '../dummy/problem.ts';
 import { freePort } from '../helpers.ts';
 
 let folder: string;
@@ -16,7 +17,7 @@ afterEach(() => rm(folder, { recursive: true, force: true }));
 async function start(port: number) {
   const temp = await mkdtemp(join(folder, 'temp-'));
   const child = spawn(process.execPath, ['--import', 'tsx', 'server/main.ts'], {
-    env: { ...process.env, QDP_PORT: String(port), QDP_DATA_DIR: join(folder, 'data'), TMPDIR: temp }, stdio: 'pipe',
+    env: { ...process.env, QDP_PORT: String(port), QDP_DATA_DIR: join(folder, 'data'), QDP_PROBLEMS_DIR: join(folder, 'bundled'), TMPDIR: temp }, stdio: 'pipe',
   });
   let output = '';
   for (const stream of [child.stdout, child.stderr]) stream.on('data', (chunk: Buffer) => { output += chunk.toString(); });
@@ -33,6 +34,25 @@ test.skipIf(!existsSync('dist/index.html'))('stopping during the compiler check 
   app.child.kill('SIGINT');
   expect((await app.ended)[0]).toBe(0);
   expect(await app.leftovers()).toEqual([]);
+});
+
+test.skipIf(!existsSync('dist/index.html'))('bundled problems are published at startup, and invalid ones are reported', async () => {
+  for (const [path, text] of Object.entries({ ...dummyFiles(), '../README.md': 'Ignored.', '../wrong/problem.json': '{}' })) {
+    const file = join(folder, 'bundled/dummy-add', path);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, text);
+  }
+  const port = await freePort();
+  const app = await start(port);
+  await expect.poll(app.output, { timeout: 30_000 }).toContain('is not valid');
+  expect(app.output()).toContain('Bundled problems: 1');
+  expect(app.output()).toContain(`Skipped ${join(folder, 'bundled/wrong')}`);
+  expect(app.output()).toContain('problem.json: "title" must be');
+  expect(app.output()).not.toContain('README');
+  const list = await (await fetch(`http://localhost:${port}/api/problems`)).json();
+  expect(list).toMatchObject({ problems: [{ id: 'dummy-add', status: 'Not started' }], errors: [] });
+  app.child.kill('SIGINT');
+  await app.ended;
 });
 
 test.skipIf(!existsSync('dist/index.html'))('says so when the port is in use', async () => {

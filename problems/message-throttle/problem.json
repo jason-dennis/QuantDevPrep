@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "message-throttle",
+  "title": "Message Throttle",
+  "category": "Concurrency",
+  "description": "The exchange allows us only a certain number of messages in any second. If we send more, it cuts the connection, and that is expensive. Write the component that every order has to pass before it leaves. All times are in nanoseconds and are passed in by the caller.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": true,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "One limit"
+    },
+    {
+      "title": "A limit for every client"
+    },
+    {
+      "title": "Many threads"
+    }
+  ]
+}

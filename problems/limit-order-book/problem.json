@@ -1,0 +1,32 @@
+{
+  "formatVersion": 1,
+  "id": "limit-order-book",
+  "title": "Limit Order Book",
+  "category": "Trading",
+  "description": "This is the classic question of trading firms, in four parts. Build the book of one instrument. It has to be correct first and fast second, but choose data structures you will not regret when I add the next requirement.",
+  "difficulty": "Hard",
+  "mode": "multi",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": true
+  },
+  "readOnly": [
+    "include/types.h"
+  ],
+  "stages": [
+    {
+      "title": "Add and cancel"
+    },
+    {
+      "title": "Matching"
+    },
+    {
+      "title": "Orders that do not wait"
+    },
+    {
+      "title": "Iceberg orders"
+    }
+  ]
+}

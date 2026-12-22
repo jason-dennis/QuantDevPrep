@@ -98,9 +98,9 @@ function Result({ state, decide }: { state: ImportState; decide: (answer: 'repla
         <Panel>
           <h2>Replace “{state.published ?? state.draft}”?</h2>
           <p>
-            The id <code className="inline-code">{state.id}</code> already belongs to a {both ? 'published problem and a draft' : state.published !== null ? 'published problem' : 'draft'}.
+            The id <code className="inline-code">{state.id}</code> already belongs to a {state.published === null ? 'draft' : `${state.bundled ? 'bundled' : 'published'} problem${both ? ' and a draft' : ''}`}.
             {' '}{state.published !== null
-              ? `The published problem changes only when you publish the new version.${both ? ' The draft is replaced as soon as the new version is verified.' : ''} Your submissions, notes and code in progress are kept.`
+              ? `${state.bundled ? 'After you publish the new version, the app uses it instead of the bundled one.' : 'The published problem changes only when you publish the new version.'}${both ? ' The draft is replaced as soon as the new version is verified.' : ''} Your submissions, notes and code in progress are kept.`
               : 'The draft is replaced as soon as the new version is verified.'}
           </p>
           <div className="buttons">
