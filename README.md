@@ -1,36 +1,79 @@
+<div align="center">
+
 # QuantDevPrep
 
-QuantDevPrep is a local web app for practising C++ and Python interview problems: object-oriented design and low-level code in C++, and research, data and simulation tasks in Python. It is for people preparing for developer and quant interviews, for example at trading firms.
+**Practise C++ and Python interview problems the way trading firms ask them:<br>one story, growing requirements, real tools.**
 
-You solve a problem in stages, in an editor in your browser. Your code runs and is tested on your own computer. There are no accounts, and the app works offline once it is installed.
+![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C?logo=cplusplus&logoColor=white)
+![Python 3.11+](https://img.shields.io/badge/Python-3.11%2B-3776AB?logo=python&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white)
+![macOS and Fedora](https://img.shields.io/badge/runs%20on-macOS%20%7C%20Fedora-444)
+[![MIT licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
-![The workspace with the problem on the left, the editor on the right and the test results below](docs/workspace.png)
+[Problems](#problems) · [Get started](#get-started) · [How it works](#how-it-works) · [Add a problem](#add-your-own-problem)
 
-The repository comes with 39 original problems, 29 in C++ and 10 in Python, listed in [problems/README.md](problems/README.md). You can add your own as zip files.
+![The Limit Order Book problem. Stage 2 has passed all tests, and stage 3 is unlocked.](docs/workspace.png)
 
-> [!WARNING]
-> **QuantDevPrep is not a sandbox.** It runs C++ and Python code directly on your computer, with your user's permissions. Importing or checking a problem already runs its code.
->
-> - Only import zips you trust.
-> - Never expose the app to the internet or to other computers. It listens only on `127.0.0.1` and has no login. Do not put it behind a proxy, a tunnel or port forwarding.
+</div>
 
-## Install and start
+Most practice sites ask you for one function and then stop. Real design interviews go on: "Good. Now two threads use it. Now it must not allocate." QuantDevPrep works like that.
 
-You need macOS or Fedora Linux, Node.js 22.12 or newer, and clang++ or g++ with C++20. Python problems also need [Python 3.11 or newer](#python-problems).
+- **Problems in stages.** You build something small. When it passes, the next requirement appears, and your own code has to survive it.
+- **More than a green tick.** C++ solutions also run with AddressSanitizer and UBSan, and the concurrency problems with ThreadSanitizer. So a data race fails the stage even if all tests pass.
+- **Latency, not only correctness.** Ten of the C++ problems have a benchmark that shows p50, p99 and throughput.
+- **On your own computer.** There is no account and no cloud. After the installation, it works offline.
 
-**macOS:** install Node.js from [nodejs.org](https://nodejs.org), and Apple's Command Line Tools with:
+## Problems
+
+39 original problems with 121 stages and more than 700 tests. Every stage has a precise statement, and there are hints and a model solution when you are stuck.
+
+**C++**, 29 problems
+
+| Category | Examples |
+|---|---|
+| Classic OOD | Parking Garage, Elevator Control, Cash Register |
+| Trading | Limit Order Book, Margin Desk, Quote Conflator |
+| Low-latency & Memory | Slot Map, Small Vector, Frame Reader |
+| Concurrency | Single-Producer Queue, Task Runner, Patient Lock |
+| Refactor & Optimize | Slow Trade Archive, Slow Robot Route |
+
+**Python**, 10 problems
+
+| Category | Examples |
+|---|---|
+| Research | Honest Backtest, Regression from Scratch |
+| Time Series | Trades and Quotes, Trades from JSON |
+| Simulation | Monte Carlo Pricer, Stop or Roll |
+| OA Practice | Parcel Lockers |
+| Refactor & Optimize | Slow Factor Report |
+
+The [complete list](problems/README.md) is in the `problems` folder.
+
+![The problem list, grouped by category, with the progress of every problem](docs/problems.png)
+
+## Get started
+
+You need macOS or Fedora Linux, Node.js 22.12 or newer, and clang++ or g++ with C++20.
+
+<details>
+<summary>Install these on macOS</summary>
+
+Get Node.js from [nodejs.org](https://nodejs.org), and Apple's Command Line Tools with:
 
 ```sh
 xcode-select --install
 ```
 
-**Fedora:**
+</details>
+
+<details>
+<summary>Install these on Fedora</summary>
 
 ```sh
 sudo dnf install git nodejs npm clang compiler-rt
 ```
 
-Then:
+</details>
 
 ```sh
 git clone https://github.com/jason-dennis/QuantDevPrep.git
@@ -39,75 +82,101 @@ npm install
 npm start
 ```
 
-Open http://localhost:4747. Press Ctrl+C in the terminal to stop the app. Your code, notes, progress, submissions and imported problems are stored in `~/.quantdevprep`, so they survive a `git pull`. Restart the app after a pull to load new problems.
+Open http://localhost:4747. Press Ctrl+C in the terminal to stop the app.
 
-### Python problems
-
-C++ and Python problems are separate. The switch at the top of the problem list and the dashboard changes between them, and each side works without the tools of the other one.
-
-If `python3 --version` is older than 3.11, install a newer Python from [python.org](https://www.python.org/downloads/) on macOS, or with `sudo dnf install python3` on Fedora. Then run this once in the `QuantDevPrep` folder:
+**For the Python problems**, you also need Python 3.11 or newer. Run this once:
 
 ```sh
 npm run setup-python
 ```
 
-It creates a virtual environment in `~/.quantdevprep/python` and downloads NumPy and pandas into it. The Python of your computer does not change. To use another Python that already has both packages, start the app with its path:
+It downloads NumPy and pandas into an environment of its own, `~/.quantdevprep/python`. The Python of your computer does not change. The C++ problems work without this step.
+
+<details>
+<summary>Your Python is too old, or you want to use another one</summary>
+
+Install a newer version from [python.org](https://www.python.org/downloads/) on macOS, or with `sudo dnf install python3` on Fedora.
+
+To use a Python that already has NumPy and pandas, start the app with its path:
 
 ```sh
 QDP_PYTHON=/path/to/python npm start
 ```
 
-## Add a problem
+</details>
 
-1. Create a zip as described in [docs/problem-format.md](docs/problem-format.md), and for Python in [docs/python-problems.md](docs/python-problems.md). It holds the starter code, and for each stage a description, tests and a model solution. Hints and a benchmark are optional.
-2. Open **Add problem** and choose the zip. The app checks the files, then runs the model solution of every stage against its tests.
-3. Review the draft and publish it.
+Your code, notes, progress, submissions and imported problems are stored in `~/.quantdevprep`, outside of the repository. They survive a `git pull`. Restart the app after a pull to load new problems.
 
-If the id belongs to a problem that you already have, the app asks whether to replace it. Both must have the same language. Your progress is kept. An imported problem is used instead of a bundled one with the same id, and the files in `problems/` do not change.
+> [!WARNING]
+> **QuantDevPrep is not a sandbox.** It runs C++ and Python code directly on your computer, with your user's permissions. Importing or checking a problem already runs its code.
+>
+> - Only import zips you trust.
+> - Never expose the app to the internet or to other computers. It listens only on `127.0.0.1` and has no login. Do not put it behind a proxy, a tunnel or port forwarding.
 
-To try the app with a tiny example, run this and import `build/dummy.zip`:
+## How it works
 
-```sh
-npm run dummy-zip
+```mermaid
+flowchart LR
+    UI["React + Monaco<br>in the browser"] <--> API["Fastify server<br>127.0.0.1"]
+    API <--> DB[("SQLite")]
+    API --> Q["Queue<br>one job at a time"]
+    Q --> C["C++"]
+    Q --> P["Python"]
+    C --> T1["Tests"] --> S["ASan + UBSan,<br>then TSan"] --> B["Benchmark"]
+    P --> X["Syntax check"] --> T2["Tests"]
 ```
 
-### In the repository
+**Run** uses the visible tests of the current stage. **Submit** also uses the hidden ones and saves the result. You pass a stage when all its tests pass and the sanitizers find nothing.
 
-The bundled problems are normal folders, `problems/<id>/`. This command checks a zip in the same way and unpacks it there. It asks before it replaces a problem.
+- **Separate builds.** The tests, ASan with UBSan, TSan and the benchmark (`-O2`) are four different C++20 builds. ASan and TSan cannot work in the same program, and both would ruin a benchmark.
+- **One process per test.** A crash, a deadlock or an endless loop stops only that test. Time and output are limited.
+- **Sanitizers that prove themselves.** At the start, the app gives every sanitizer a program with a real bug. If one does not find it on your computer, it is shown as "Not available" and does not block you.
+- **Benchmarks for comparison.** They run after everything else has passed, and never decide whether you pass.
+- **Python in isolation.** It ignores your own Python settings and packages. There are no sanitizers and no benchmark.
+
+When a test fails, you see both values. For a table, the wrong cells are marked:
+
+![A failed Python test with the expected and the actual table, and the wrong cells in red](docs/python.png)
+
+## Add your own problem
+
+A problem is a zip with a statement, starter code, tests and a model solution for each stage. The format is described in [docs/problem-format.md](docs/problem-format.md), and for Python in [docs/python-problems.md](docs/python-problems.md).
+
+Open **Add problem** and choose the zip. The app runs the model solution of every stage against its tests, so a broken problem never reaches your list. Then review the draft and publish it.
+
+If you already have a problem with the same id, the app asks before it replaces it. Both must have the same language, and your progress is kept. An imported problem is used instead of a bundled one with the same id, and the files in `problems/` do not change.
+
+<details>
+<summary>Commands for problems in the repository</summary>
+
+The bundled problems are normal folders, `problems/<id>/`.
 
 ```sh
-npm run add-problem -- file.zip
-```
-
-These commands verify all bundled problems, or only the given ones:
-
-```sh
-npm run check-problems
-npm run check-problems -- slot-map py-sharpe-monitor
+npm run add-problem -- file.zip                       # check a zip and unpack it there
+npm run check-problems                                # verify all bundled problems
+npm run check-problems -- slot-map py-sharpe-monitor  # or only these
+npm run dummy-zip                                     # build a tiny example, build/dummy.zip
 ```
 
 If the tools for one language are missing, its problems are listed as not checked.
 
-## How the C++ runner works
+</details>
 
-**Run** uses the visible tests of the current stage. **Submit** uses all its tests, then the sanitizers and the benchmark, and saves the result.
+## Development
 
-- **Separate builds:** the tests, ASan with UBSan, TSan, and the benchmark (`-O2`) are each built on their own, all as C++20.
-- **One process per test:** a crash or an endless loop stops only that test. Time and output are limited, and only one job runs at a time.
-- **Sanitizers:** every test runs again with the sanitizers that the problem enables. At startup the app checks that each one finds a real bug. One that does not work on your computer is shown as "Not available" and does not block you.
-- **Benchmark:** it runs if everything else passed, and reports p50 and p99 latency and throughput. It never decides whether you pass a stage.
+```sh
+npm test            # builds the app and runs all tests
+npm run typecheck
+```
 
-You pass a stage when all its tests pass and the sanitizers find nothing.
+The browser tests need Chrome and are skipped without it. The checks with NumPy and pandas only run if `QDP_PYTHON` is set.
 
-## How the Python runner works
-
-**Run** and **Submit** use the same tests as in C++, but there are no sanitizers and no benchmark. You pass a stage when all its tests pass.
-
-- **Syntax check:** it takes the place of compiling, and reports the errors of all files at once.
-- **One process per test:** an exception, an early exit or an endless loop fails only that test. Time and output are limited in the same way.
-- **Isolated:** your own Python settings and packages are not used, only the environment above.
-
-The tests of the app itself (`npm test`) use NumPy and pandas only if `QDP_PYTHON` is set, and skip those checks otherwise.
+| Folder | Content |
+|---|---|
+| `web/` | The interface: React, Vite and the Monaco editor |
+| `server/` | The API, the database and the runners: Fastify and SQLite |
+| `cpp/`, `python/` | The small test and benchmark libraries that the problems use |
+| `problems/` | The 39 bundled problems |
 
 ## Licence
 
