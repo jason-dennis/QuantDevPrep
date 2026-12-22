@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "slow-robot-route",
+  "title": "Slow Robot Route",
+  "category": "Refactor & Optimize",
+  "description": "You get a function that finds the shortest way for a robot through a warehouse. It is correct, but for a real warehouse it runs for days. The robot must not cross the light of an alarm laser, but it can switch the laser off with a button. In stage 1 you make the function fast and readable, in stage 2 it returns the way itself, and in stage 3 there are several lasers.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Finish before Monday"
+    },
+    {
+      "title": "Which way?"
+    },
+    {
+      "title": "More lasers"
+    }
+  ]
+}

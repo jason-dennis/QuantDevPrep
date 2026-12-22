@@ -1,0 +1,30 @@
+{
+  "formatVersion": 1,
+  "id": "event-tape-coder",
+  "title": "Event Tape Coder",
+  "category": "Low-latency & Memory",
+  "description": "Write the class `EventCoder`, which compresses a list of order events. A trading system stores every order event of the day, and most of them are the same few types, so one byte per event is a waste. The coder turns a whole message into one single number. In stage 1 you calculate that number, in stage 2 you turn it back into events, in stage 3 you measure how good a table is, and in stage 4 you make it work for millions of events. You do not need to know the method in advance. Stage 1 explains it.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "One number for everything"
+    },
+    {
+      "title": "And back again"
+    },
+    {
+      "title": "Which table is better?"
+    },
+    {
+      "title": "The whole day"
+    }
+  ]
+}

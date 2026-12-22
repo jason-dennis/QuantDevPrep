@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "batch-shipper",
+  "title": "Batch Shipper",
+  "category": "Concurrency",
+  "description": "Write the class `BatchShipper`, which collects log lines and sends them over the network in groups. All parts of a program write log lines, and one network call for every line is far too slow. In stage 1 a group is sent when it is full, in stage 2 also when a line has waited too long, and in stage 3 the program does not have to wait for a slow network any more.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": true,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Full batches"
+    },
+    {
+      "title": "Not too old"
+    },
+    {
+      "title": "The slow network"
+    }
+  ]
+}

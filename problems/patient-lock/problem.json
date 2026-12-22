@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "patient-lock",
+  "title": "Patient Lock",
+  "category": "Concurrency",
+  "description": "Write the class `PatientLock`, a very small lock that you can use instead of `std::mutex`. A table has a hundred thousand entries, each of them needs its own lock, and `std::mutex` is too big for that. In stage 1 the lock waits in a short loop, in stage 2 it lets waiting threads sleep until somebody wakes them up, and in stage 3 a thread can give up after some time.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": true,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Small and fast"
+    },
+    {
+      "title": "Sleep if it takes longer"
+    },
+    {
+      "title": "Not forever"
+    }
+  ]
+}

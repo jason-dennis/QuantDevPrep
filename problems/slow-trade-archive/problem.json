@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "slow-trade-archive",
+  "title": "Slow Trade Archive",
+  "category": "Refactor & Optimize",
+  "description": "You get the class `TradeArchive`, which works correctly but is far too slow. It stores the trades of one day and answers questions about them. In the beginning, we had a few thousand trades, and now there are hundreds of thousands. In stage 1 you make it fast and clean without changing a single result, in stage 2 it accepts new trades during the day, and in stage 3 it finds the symbols with the most trading.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Same results, but fast"
+    },
+    {
+      "title": "The day goes on"
+    },
+    {
+      "title": "The busiest symbols"
+    }
+  ]
+}

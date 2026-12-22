@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "alarm-tree",
+  "title": "Alarm Tree",
+  "category": "Classic OOD",
+  "description": "Write the class `AlarmTree`, the model behind a large screen that shows the machines of a data center as a tree. Normally the tree is closed and the screen is empty. When a machine raises an alarm, the tree opens exactly as far as necessary, and when the alarm is over, it closes again. In stage 1 you get the rules right, in stage 2 it has to be fast for a very large tree, and in stage 3 you choose the most interesting part for a small screen.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Open and close"
+    },
+    {
+      "title": "A very big data center"
+    },
+    {
+      "title": "The small screen"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "mystery-report",
+  "title": "Mystery Report",
+  "category": "Refactor & Optimize",
+  "description": "You get a function from an old project that nobody understands any more. It calculates one number from a list of prices, and the result is right, but it is far too slow. In stage 1 you find out what it does and write it again, fast and readable. In stage 2 it returns more details, and in stage 3 it works live, while the prices are still coming in.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "What does it do?"
+    },
+    {
+      "title": "All the details"
+    },
+    {
+      "title": "Live"
+    }
+  ]
+}

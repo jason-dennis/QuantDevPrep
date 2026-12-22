@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "free-list-doctor",
+  "title": "Free List Doctor",
+  "category": "Low-latency & Memory",
+  "description": "Write functions that examine and repair a broken linked list. A memory pool keeps its free blocks in a linked list, and a bug in a program can damage this list, so that a search for a free block never ends. In stage 1 you find out whether the list ends, in stage 2 you say exactly what is wrong with it, and in stage 3 you repair it. When these functions are called, the memory may already be full, so they must not allocate any.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Does it end?"
+    },
+    {
+      "title": "Where is it?"
+    },
+    {
+      "title": "First aid"
+    }
+  ]
+}

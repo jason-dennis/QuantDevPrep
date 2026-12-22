@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "margin-desk",
+  "title": "Margin Desk",
+  "category": "Trading",
+  "description": "Write the class `MarginDesk`, which watches the accounts of clients who trade with borrowed money. When prices fall, a client can owe more than the account is worth, and we have to act before that. In stage 1 you calculate a status for every account. In stage 2 you sell the positions of bad accounts, which pushes the prices down even more and can hit other accounts. In stage 3 it has to be fast for thousands of accounts. All amounts are whole cents.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Watch the accounts"
+    },
+    {
+      "title": "Sell before it is too late"
+    },
+    {
+      "title": "Many clients"
+    }
+  ]
+}

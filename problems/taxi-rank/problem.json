@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "taxi-rank",
+  "title": "Airport Taxi Rank",
+  "category": "Classic OOD",
+  "description": "Write the class `TaxiRank`, which organizes the taxis that wait at an airport. They wait in several lanes, one behind the other, and passengers only get into taxis in the first lane. In stage 1 taxis arrive, leave and move up. In stage 2 drivers go home when their shift is over, without telling anybody. In stage 3 some passengers want a long trip, and not every driver has enough time left for that.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Lanes that move up"
+    },
+    {
+      "title": "The end of the shift"
+    },
+    {
+      "title": "Long trips"
+    }
+  ]
+}

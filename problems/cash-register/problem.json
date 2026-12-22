@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "cash-register",
+  "title": "Cash Register",
+  "category": "Classic OOD",
+  "description": "Write the class `CashRegister` for a small shop. The cashier scans products, takes the money and gives a printed receipt to the customer. In stage 1 you scan and pay, in stage 2 you print the receipt, and in stage 3 you add special offers. The owner has new offers every week, so it must be possible to add a new kind of offer without changing the register. All amounts are in cents.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Scan and pay"
+    },
+    {
+      "title": "The receipt"
+    },
+    {
+      "title": "Special offers"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "headline-tagger",
+  "title": "Headline Tagger",
+  "category": "Trading",
+  "description": "Write the class `HeadlineTagger`, which finds out which companies a headline is about. News move prices, so for every headline we have to know immediately which strategies should react. The class knows a list of company names, and each company has a ticker, its short name at the exchange. In stage 1 you find the names, in stage 2 you deal with the way journalists really write, and in stage 3 you find only the most important names and remove old ones.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Find the names"
+    },
+    {
+      "title": "Real headlines"
+    },
+    {
+      "title": "What is it about?"
+    }
+  ]
+}

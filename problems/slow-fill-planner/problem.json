@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "slow-fill-planner",
+  "title": "Slow Fill Planner",
+  "category": "Refactor & Optimize",
+  "description": "You get a function that calculates how likely it is to buy an exact number of shares with a limited number of tries. It is correct, but for realistic numbers it never finishes. In stage 1 you make it fast and readable, in stage 2 you build a class that also tells the trader what to do next, and in stage 3 every try costs money.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "In our lifetime"
+    },
+    {
+      "title": "Tell me what to do"
+    },
+    {
+      "title": "Every try costs money"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "recent-events",
+  "title": "Recent Events",
+  "category": "Low-latency & Memory",
+  "description": "Write the class `RecentEvents`, which remembers the events of the last five minutes. In our system, an event is an order that the exchange has rejected. On a normal day, there are only a few, but on a bad day there are millions, and exactly then this class has to work. In stage 1 you only count the events. In stage 2 every event has a message, and the messages do not fit into memory, so they go to a disk. In stage 3 you use the disk less often, because it is slow.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Only count"
+    },
+    {
+      "title": "With messages"
+    },
+    {
+      "title": "The disk is slow"
+    }
+  ]
+}

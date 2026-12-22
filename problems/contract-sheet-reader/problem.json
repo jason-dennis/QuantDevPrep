@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "contract-sheet-reader",
+  "title": "Contract Sheet Reader",
+  "category": "Trading",
+  "description": "Write the class `Sheet`, which reads a page of text with a table of contracts. The trading desk keeps the hours and expiry dates of all contracts on one page that everybody edits by hand, and our systems need this data. In stage 1 you split the page into rows and cells, in stage 2 you find tags with important values inside the cells, and in stage 3 you deal with mistakes that people make when they type.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Rows and cells"
+    },
+    {
+      "title": "Tags"
+    },
+    {
+      "title": "Somebody forgot a bracket"
+    }
+  ]
+}

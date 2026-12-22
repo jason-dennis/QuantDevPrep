@@ -6,7 +6,7 @@ You solve a problem in stages, in an editor in your browser. Your code is compil
 
 ![The workspace with the problem on the left, the editor on the right and the test results below](docs/workspace.png)
 
-The repository comes with 12 original problems, listed in [problems/README.md](problems/README.md). You can add your own as zip files.
+The repository comes with 29 original problems, listed in [problems/README.md](problems/README.md). You can add your own as zip files.
 
 > [!WARNING]
 > **QuantDevPrep is not a sandbox.** It compiles and runs C++ code directly on your computer, with your user's permissions. Importing or checking a problem already runs its code.

@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "frame-reader",
+  "title": "Frame Reader",
+  "category": "Low-latency & Memory",
+  "description": "Write the class `FrameReader`, which finds messages in a stream of bytes. An exchange sends messages over a network connection, one directly after the other. The network delivers only bytes and cuts them wherever it likes. In stage 1 you get complete messages, in stage 2 they arrive in pieces, and in stage 3 you notice when the stream is broken. The class sees every byte that we receive, so it must not waste time.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Complete messages"
+    },
+    {
+      "title": "In pieces"
+    },
+    {
+      "title": "When something goes wrong"
+    }
+  ]
+}

@@ -4,7 +4,8 @@ Original interview-style problems for QuantDevPrep. Each folder is one problem i
 
 | Category | Problems |
 |---|---|
-| Classic OOD | Parking Garage, Elevator Control, Vending Machine |
-| Trading | Limit Order Book, Quote Conflator, Rolling Trade Statistics |
-| Low-latency & Memory | Slot Map, Expiring LRU Cache, Small Vector |
-| Concurrency | Single-Producer Queue, Task Runner, Message Throttle |
+| Classic OOD | Parking Garage, Elevator Control, Vending Machine, Alarm Tree, Cash Register, Quiet Window, Airport Taxi Rank |
+| Trading | Limit Order Book, Quote Conflator, Rolling Trade Statistics, Contract Sheet Reader, Headline Tagger, Margin Desk |
+| Low-latency & Memory | Slot Map, Expiring LRU Cache, Small Vector, Event Tape Coder, Frame Reader, Free List Doctor, Recent Events |
+| Concurrency | Single-Producer Queue, Task Runner, Message Throttle, Batch Shipper, Patient Lock |
+| Refactor & Optimize | Mystery Report, Slow Fill Planner, Slow Robot Route, Slow Trade Archive |

@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "quiet-window",
+  "title": "Quiet Window",
+  "category": "Classic OOD",
+  "description": "Write the class `NightPlan`, the timetable for the jobs of one night. A server runs its jobs one after the other, and we want to install an update that needs a long time without any job. In stage 1 you store the jobs and find the longest free time. In stage 2 you find out how long it could be if a few jobs start a bit earlier or later, and in stage 3 if one job can move to any other place.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "The plan"
+    },
+    {
+      "title": "Shift a few jobs"
+    },
+    {
+      "title": "One free move"
+    }
+  ]
+}
