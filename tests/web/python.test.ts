@@ -41,6 +41,19 @@ describePages('Python in the browser', () => {
     expect(await page.locator('main').innerText()).not.toContain('Dummy Basket');
   });
 
+  test('a long problem list scrolls, and the page around it does not', async () => {
+    for (let i = 0; i < 20; i++) {
+      await server.addPythonDraft({ id: `p-${i}`, title: `Problem ${i}`, category: `Category ${i}` });
+      await server.store.publish(`p-${i}`);
+    }
+    await open('/problems');
+    await button('Python').click();
+    await see(/^20 problems$/);
+    const extra = (selector: string) => page.locator(selector).first().evaluate((e) => e.scrollHeight - e.clientHeight);
+    expect(await extra('html')).toBe(0);
+    expect(await extra('.scroll')).toBeGreaterThan(500);
+  });
+
   test('the history shows the language, and no sanitizers or benchmark for Python', async () => {
     addSubmission(server.db);
     addSubmission(server.db, { id: 'dummy-basket', title: 'Dummy Basket', language: 'python', files: { 'basket.py': 'def count(names):\n    return 0\n' } });
