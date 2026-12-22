@@ -149,6 +149,7 @@ export function sanitizerStatus({ status, reports }: SanitizerResult): [string, 
     case 'clean': return ['No errors', 'check', 'ok'];
     case 'errors': return [`${count(reports.length, 'error')}: ${[...new Set(reports.map((r) => r.title))].join(', ')}`, 'x', 'error'];
     case 'incomplete': return ['Could not check every test', 'x', 'error'];
+    case 'partial': return ['No errors, but not every test could be checked', 'dash', 'muted'];
     case 'unavailable': return ['Not available', 'dash', 'muted'];
     case 'disabled': return ['Not enabled for this problem', 'dash', 'muted'];
     default: return ['Not run', 'dash', 'muted'];
@@ -159,7 +160,7 @@ function SanitizersTab({ result }: { result: FinishedRun | null }) {
   const names = Object.keys(SANITIZER_LABELS) as SanitizerName[];
   const results = names.map((name) => ({ name, s: result?.sanitizers[name] ?? { status: 'not_run' as const, reports: [], message: '' } }));
   const report = (s: SanitizerResult): string => [
-    s.status === 'incomplete' || s.reports.length > 0 ? s.message : '',
+    s.status === 'incomplete' || s.status === 'partial' || s.reports.length > 0 ? s.message : '',
     ...s.reports.map((r) => `${r.text}\n\nSeen in: ${r.tests.join(', ')}`),
   ].filter(Boolean).join('\n\n');
   const [open, setOpen] = useState<SanitizerName | null>(results.find(({ s }) => report(s))?.name ?? null);

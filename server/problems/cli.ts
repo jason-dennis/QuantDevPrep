@@ -61,7 +61,7 @@ async function main(): Promise<number> {
       console.log(`Verification failed in stage ${state.failure.stage}, ${state.failure.stageTitle}: ${state.failure.reason}\n\n${state.failure.output}`);
       return 1;
     case 'ready':
-      if (state.notChecked.length > 0) console.log(`Not checked, because this computer cannot run them: ${state.notChecked.join(', ')}.`);
+      if (state.notChecked.length > 0) console.log(`Not fully checked, because of this computer's compiler: ${state.notChecked.join(', ')}.`);
       if (!args.includes('--publish')) console.log(`"${state.title}" is saved as a draft.`);
       else {
         await store.publish(state.id);

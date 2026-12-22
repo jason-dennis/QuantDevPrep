@@ -9,7 +9,7 @@ import type { Problem } from './format.ts';
 export interface Verification {
   verifiedAt: string;
   compiler: string;
-  /** Enabled sanitizers that this computer could not run. */
+  /** Enabled sanitizers that this computer could not run, or not for every test. */
   notChecked: SanitizerName[];
   stages: { visibleTests: string[]; hiddenTests: string[] }[];
 }
@@ -63,6 +63,7 @@ export async function verifyProblem(
   report: (progress: VerificationProgress) => void = () => {}, limits: Partial<Limits> = {},
 ): Promise<{ ok: true; verification: Verification } | { ok: false; failure: VerificationFailure }> {
   const stages: Verification['stages'] = [];
+  const notChecked = new Set<SanitizerName>();
   for (const [i, stage] of problem.stages.entries()) {
     const spec = stageSpec(problem, i, stage.solution);
     let steps: VerificationProgress['steps'] = {};
@@ -72,16 +73,17 @@ export async function verifyProblem(
     }, limits));
     const reason = failureReason(result, spec);
     if (reason) return { ok: false, failure: { stage: i + 1, stageTitle: stage.title, reason, output: formatResult(result) } };
+    for (const [name, s] of Object.entries(result.sanitizers) as [SanitizerName, JobResult['sanitizers']['asan']][])
+      if (s.status === 'unavailable' || s.status === 'partial') notChecked.add(name);
     const names = (hidden: boolean): string[] => result.tests.filter((t) => t.hidden === hidden).map((t) => t.name);
     stages.push({ visibleTests: names(false), hiddenTests: names(true) });
   }
-  const { checks } = problem.manifest;
   return {
     ok: true,
     verification: {
       verifiedAt: new Date().toISOString(),
       compiler: toolchain.version,
-      notChecked: (['asan', 'ubsan', 'tsan'] as const).filter((n) => checks[n] && !toolchain.sanitizers[n]),
+      notChecked: [...notChecked],
       stages,
     },
   };

@@ -14,11 +14,12 @@ function sanitizerSummary(row: SubmissionRow): [string, IconName, Tone] {
   const all = Object.entries(row.sanitizers) as [SanitizerName, SubmissionRow['sanitizers'][SanitizerName]][];
   const having = (status: string) => all.filter(([, s]) => s.status === status);
   const names = (list: typeof all): string => list.map(([name]) => SANITIZER_LABELS[name]).join(', ');
-  const errors = having('errors'), incomplete = having('incomplete'), missing = having('unavailable');
+  const errors = having('errors'), incomplete = having('incomplete'), missing = having('unavailable'), partial = having('partial');
   if (errors.length > 0) return [`${names(errors)}: ${count(errors.reduce((n, [, s]) => n + s.errors, 0), 'error')}`, 'x', 'error'];
   if (incomplete.length > 0) return [`${names(incomplete)}: incomplete`, 'x', 'error'];
   if (having('not_run').length > 0) return ['Not run', 'dash', 'muted'];
   if (missing.length > 0) return [`${names(missing)} not available`, 'dash', 'muted'];
+  if (partial.length > 0) return [`${names(partial)} partly checked`, 'dash', 'muted'];
   return having('clean').length > 0 ? ['Clean', 'check', 'ok'] : ['Not enabled', 'dash', 'muted'];
 }
 

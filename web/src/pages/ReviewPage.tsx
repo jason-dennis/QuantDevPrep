@@ -214,7 +214,7 @@ export function ReviewPage({ id }: { id: string }) {
   };
   const status = draft && [
     draft.replacesPublished ? 'Draft, replaces the published version' : 'Draft, verified',
-    draft.notChecked.length > 0 && `${draft.notChecked.map((n) => SANITIZER_LABELS[n]).join(' and ')} not checked on this computer`,
+    draft.notChecked.length > 0 && `${draft.notChecked.map((n) => SANITIZER_LABELS[n]).join(' and ')} not fully checked on this computer`,
   ].filter(Boolean).join('. ');
   return (
     <Page

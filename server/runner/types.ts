@@ -101,9 +101,11 @@ export interface SanitizerReport {
 /**
  * incomplete: it ran, but could not check every test, so it is not "clean".
  * unavailable: this machine cannot run it, which does not block a stage.
+ * partial: it found nothing, but its runtime cannot run some of the tests on
+ * this machine. That does not block a stage either.
  */
 export type SanitizerStatus =
-  | 'clean' | 'errors' | 'incomplete' | 'unavailable' | 'disabled' | 'not_run';
+  | 'clean' | 'errors' | 'incomplete' | 'partial' | 'unavailable' | 'disabled' | 'not_run';
 
 export interface SanitizerResult {
   status: SanitizerStatus;

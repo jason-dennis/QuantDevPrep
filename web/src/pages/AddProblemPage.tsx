@@ -149,7 +149,7 @@ function Result({ state, decide }: { state: ImportState; decide: (answer: 'repla
           <p>Every stage passes with its model solution. The problem is saved as a draft until you publish it.</p>
           {state.notChecked.length > 0 && (
             <p className="notice"><Icon name="warn" tone="accent" />
-              Not checked, because {state.notChecked.length === 1 ? 'it is' : 'they are'} not available on this computer: {state.notChecked.map((n) => SANITIZER_LABELS[n]).join(', ')}.
+              Not fully checked, because of this computer’s compiler: {state.notChecked.map((n) => SANITIZER_LABELS[n]).join(', ')}.
             </p>
           )}
           <div className="buttons"><Link className="button primary" href={`/drafts/${state.id}`}>Review and publish</Link></div>

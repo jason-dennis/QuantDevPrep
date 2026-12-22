@@ -42,7 +42,7 @@ async function main(): Promise<number> {
         const { stage, stageTitle, reason, output } = result.failure;
         failure = `stage ${stage}, ${stageTitle}: ${reason}\n\n${output}\n`;
       } else if (result.verification.notChecked.length > 0) {
-        note = `, not checked: ${result.verification.notChecked.join(', ')}`;
+        note = `, not fully checked: ${result.verification.notChecked.join(', ')}`;
         incomplete.push(id);
       }
     }
@@ -50,7 +50,7 @@ async function main(): Promise<number> {
     console.log(`${failure ? 'FAILED' : 'passed'}  ${id} (${((performance.now() - start) / 1000).toFixed(1)} s${note})${failure ? `: ${failure}` : ''}`);
   }
   console.log(`\n${chosen.length} checked, ${chosen.length - failed.length} passed, ${failed.length} failed${failed.length > 0 ? `: ${failed.join(', ')}` : ''}`);
-  if (incomplete.length > 0) console.log(`Some sanitizers cannot run on this computer, so these were not checked completely: ${incomplete.join(', ')}`);
+  if (incomplete.length > 0) console.log(`This computer's compiler cannot run every sanitizer check, so these were not fully checked: ${incomplete.join(', ')}`);
   return failed.length > 0 ? 1 : 0;
 }
 

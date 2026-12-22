@@ -57,7 +57,7 @@ async function main(): Promise<number> {
     return 1;
   }
   const { notChecked } = result.verification;
-  if (notChecked.length > 0) console.log(`Not checked, because this computer cannot run them: ${notChecked.join(', ')}.`);
+  if (notChecked.length > 0) console.log(`Not fully checked, because of this computer's compiler: ${notChecked.join(', ')}.`);
   await writeBundled(root, id, files);
   console.log(`${exists ? 'Replaced' : 'Added'} ${join(root, id)}. Restart the app to see it.`);
   if (existsSync(join(defaultDataDir(), 'problems', id)))

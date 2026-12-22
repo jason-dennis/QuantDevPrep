@@ -13,6 +13,8 @@ export interface Toolchain {
   leaks: boolean;
   /** Put in front of TSan programs, for example ["setarch", "-R"]. */
   tsanPrefix: string[];
+  /** TSan programs crash with SIGILL as soon as a thread waits for a condition_variable. */
+  tsanCannotWait: boolean;
 }
 
 export type ToolchainResult =
@@ -41,7 +43,8 @@ const PROBES = {
   asan: 'int main() { int* volatile p = new int[4]{}; delete[] p; volatile int x = p[1]; return x == 5; }\n',
   leaks: '#include <cstdlib>\nvoid* volatile p;\nint main() { p = std::malloc(77); p = nullptr; }\n',
   ubsan: 'int main() { volatile int x = 2147483647; volatile int y = x + 1; return y == 5; }\n',
-  // A race, and then a thread that really waits: some TSan runtimes crash there.
+  // A race, and then a thread that really waits. The TSan of g++ 16.2 crashes
+  // there on Fedora 45 for ARM: its library makes a jump that the CPU forbids.
   tsan: `#include <condition_variable>
 #include <cstdio>
 #include <mutex>
@@ -73,8 +76,7 @@ int main() {
 /**
  * A sanitizer counts as available only if it really finds a planted bug.
  * Compiling proves little: with an old toolchain on a newer macOS, for
- * example, sanitizer programs build and then crash before main(). TSan also has
- * to survive a waiting thread, which g++ 16.2 on Fedora 45 for ARM does not.
+ * example, sanitizer programs build and then crash before main().
  * Returns the reason if the compiler itself does not work, or '' if there is none.
  */
 async function probe(command: string, dir: string): Promise<Toolchain | string> {
@@ -95,14 +97,16 @@ async function probe(command: string, dir: string): Promise<Toolchain | string> 
     return (await readSanitizerLogs(dir, `${name}-log`)).includes(expected);
   };
   /** Newer Linux kernels place memory where older TSan runtimes cannot work. */
-  const findTsan = async (): Promise<string[] | null> => {
+  const findTsan = async (): Promise<Pick<Toolchain, 'tsanPrefix' | 'tsanCannotWait'> | null> => {
     if (!await build('tsan', [...SANITIZE_FLAGS, '-fsanitize=thread'])) return null;
     const program = join(dir, 'tsan');
     for (const prefix of process.platform === 'linux' ? [[], ['setarch', '-R']] : [[]]) {
       const log = `tsan-log${prefix.length}`;
       const [first, ...args] = [...prefix, program];
-      const { stdout } = await run(first!, args, sanitizerEnvironment(join(dir, log), false));
-      if (stdout.includes('survived') && (await readSanitizerLogs(dir, log)).includes('data race')) return prefix;
+      const { stdout, signal } = await run(first!, args, sanitizerEnvironment(join(dir, log), false));
+      if (!(await readSanitizerLogs(dir, log)).includes('data race')) continue;
+      const survived = stdout.includes('survived');
+      if (survived || signal === 'SIGILL') return { tsanPrefix: prefix, tsanCannotWait: !survived };
     }
     return null;
   };
@@ -123,7 +127,8 @@ async function probe(command: string, dir: string): Promise<Toolchain | string> 
     version: version.stdout.split('\n')[0]!.trim(),
     sanitizers: { asan, ubsan, tsan: tsan !== null },
     leaks: asan && leaks,
-    tsanPrefix: tsan ?? [],
+    tsanPrefix: tsan?.tsanPrefix ?? [],
+    tsanCannotWait: tsan?.tsanCannotWait ?? false,
   };
 }
 

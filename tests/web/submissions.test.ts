@@ -54,6 +54,14 @@ describePages('submissions', () => {
     await see('3 submissions');
   });
 
+  test('a partly checked sanitizer says so', async () => {
+    addSubmission(server.db, { sanitizers: { tsan: { status: 'partial', message: 'It could not check: waits', reports: [] } } });
+    await open('/submissions');
+    await see('TSan partly checked');
+    await page.getByRole('link', { name: 'Open submission 1' }).click();
+    await see('No errors, but not every test could be checked');
+  });
+
   test('one submission, equal code and unknown numbers', async () => {
     addSubmission(server.db);
     await open('/submissions/1');

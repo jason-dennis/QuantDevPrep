@@ -228,18 +228,56 @@ test('nothing is left behind', () => {
   expect(processes.filter((p) => p.includes(join(tmpdir(), 'quantdevprep-job-')) && !p.startsWith('Z'))).toEqual([]);
 });
 
-test('TSan is not available if it crashes when a thread waits', async () => {
+test('a TSan that crashes when a thread waits still checks the other tests', async () => {
   const dir = mkdtempSync(join(tmpdir(), 'crashing-tsan-'));
-  writeFileSync(join(dir, 'crash.h'), `#include <condition_variable>
-namespace std { struct crashing { template <class... A> void wait(A&&...) { __builtin_trap(); } void notify_one() {} }; }
+  try {
+    writeFileSync(join(dir, 'crash.h'), `#include <condition_variable>
+#include <csignal>
+#include <mutex>
+#include <thread>
+#include <unistd.h>
+namespace std { struct crashing { template <class... A> void wait(A&&...) { ::kill(::getpid(), SIGILL); for (;;) ::pause(); } void notify_one() {} }; }
 #define condition_variable crashing
 `);
-  // The real compiler, but waiting crashes in its TSan programs.
-  writeFileSync(join(dir, 'c++'), `#!/bin/sh
+    // The real compiler, but waiting crashes in its TSan programs.
+    writeFileSync(join(dir, 'c++'), `#!/bin/sh
 case "$*" in *-fsanitize=thread*) set -- "$@" -include '${dir}/crash.h';; esac
 exec ${toolchain.command} "$@"
 `, { mode: 0o755 });
-  const found = await detectToolchain(join(dir, 'c++'));
-  rmSync(dir, { recursive: true });
-  expect(found).toMatchObject({ ok: true, toolchain: { sanitizers: { ...toolchain.sanitizers, tsan: false } } });
+    const found = await detectToolchain(join(dir, 'c++'));
+    if (!found.ok) throw new Error(found.message);
+    expect(found.toolchain).toMatchObject({ sanitizers: toolchain.sanitizers, tsanCannotWait: toolchain.sanitizers.tsan });
+    if (!toolchain.sanitizers.tsan) return;
+
+    const waits = `#include <condition_variable>
+#include <mutex>
+#include <thread>
+#include "test.h"
+TEST(plain) { CHECK(true); }
+TEST(waits) {
+    std::mutex m;
+    std::condition_variable changed;
+    std::unique_lock lock(m);
+    bool ready = false;
+    std::thread other([&] { std::lock_guard guard(m); ready = true; changed.notify_one(); });
+    while (!ready) changed.wait(lock);
+    lock.unlock();
+    other.join();
+}
+`;
+    const race = 'TEST(races) {\n    int n = 0;\n    std::thread other([&] { for (int i = 0; i < 9999; ++i) ++n; });\n    for (int i = 0; i < 9999; ++i) ++n;\n    other.join();\n}\n';
+    const submit = (visibleTests: string) => runJob(
+      { files: {}, support: {}, visibleTests, checks: { asan: false, ubsan: false, tsan: true, benchmark: false } }, 'submit', found.toolchain);
+    const partial = await submit(waits);
+    expect(partial).toMatchObject({ passed: true, sanitizers: { tsan: { status: 'partial', message: expect.stringMatching(/could not check: waits$/), reports: [] } } });
+    // A race in another test is still found, and still fails.
+    const racing = await submit(waits + race);
+    expect(racing).toMatchObject({ passed: false, sanitizers: { tsan: { status: 'errors', reports: [{ title: 'data race', tests: ['races'] }] } } });
+    // The same crash without the known bug is not excused.
+    const unknown = await runJob({ files: {}, support: {}, visibleTests: waits, checks: { asan: false, ubsan: false, tsan: true, benchmark: false } },
+      'submit', { ...found.toolchain, tsanCannotWait: false });
+    expect(unknown).toMatchObject({ passed: false, sanitizers: { tsan: { status: 'incomplete' } } });
+  } finally {
+    rmSync(dir, { recursive: true });
+  }
 });

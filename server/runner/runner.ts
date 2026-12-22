@@ -281,6 +281,8 @@ class Job {
     const deadline = performance.now() + this.limits.suiteMs * this.limits.sanitizerFactor;
     const found = [];
     const unchecked: string[] = [];
+    /** Tests that only the bug in this TSan stopped. */
+    const cannotWait: string[] = [];
     for (const [i, test] of tests.entries()) {
       this.report({ step, state: 'active', done: i, total: tests.length });
       // A test that hangs in the normal build would only hang again here.
@@ -302,7 +304,9 @@ class Job {
       const finished = (await readResults(results)).at(-1)?.type === 'end';
       // Stopping early without a report is expected only if the test also crashes normally.
       const stopped = (run.timedOut || !finished) && test.status !== 'crashed';
-      if (reports.length === 0 && (stopped || run.stderrCut)) unchecked.push(test.name);
+      if (reports.length > 0 || !(stopped || run.stderrCut)) continue;
+      const knownCrash = step === 'tsan' && this.toolchain.tsanCannotWait && run.signal === 'SIGILL';
+      (knownCrash ? cannotWait : unchecked).push(test.name);
     }
 
     const merged = mergeReports(found);
@@ -311,11 +315,14 @@ class Job {
       const reports = merged.filter((r) => r.sanitizer === name).map(({ sanitizer: _, ...r }) => r);
       result[name] = {
         reports,
-        status: reports.length > 0 ? 'errors' : unchecked.length > 0 ? 'incomplete' : 'clean',
-        message: unchecked.length > 0 ? `Could not check: ${unchecked.join(', ')}` : '',
+        status: reports.length > 0 ? 'errors' : unchecked.length > 0 ? 'incomplete' : cannotWait.length > 0 ? 'partial' : 'clean',
+        message: [
+          unchecked.length > 0 && `Could not check: ${unchecked.join(', ')}`,
+          cannotWait.length > 0 && `The TSan of this compiler crashes when a thread waits, so it could not check: ${cannotWait.join(', ')}`,
+        ].filter(Boolean).join('\n'),
       };
     }
-    const bad = Object.values(result).some((r) => r.status !== 'clean');
+    const bad = Object.values(result).some((r) => r.status !== 'clean' && r.status !== 'partial');
     this.report({ step, state: bad ? 'failed' : 'done', done: tests.length, total: tests.length });
     return result;
   }
@@ -382,7 +389,7 @@ class Job {
         else this.report({ step, state: 'skipped', note: group.some((n) => checks[n]) ? 'Not available' : 'Not enabled' });
       }
     }
-    const allClean = Object.values(sanitizers).every((s) => ['clean', 'unavailable', 'disabled'].includes(s.status));
+    const allClean = Object.values(sanitizers).every((s) => ['clean', 'partial', 'unavailable', 'disabled'].includes(s.status));
     const passed = testsPassed && allClean;
     if (hasBench && passed) bench = await this.runBench();
     else this.report({ step: 'bench', state: 'skipped', note: hasBench ? 'Not run' : 'No benchmark in this stage' });
