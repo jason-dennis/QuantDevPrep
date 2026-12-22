@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'wouter';
 import type { JobKind, Notes, RunState, WorkspaceView } from '../../../server/api-types.ts';
 import { api, useTitle } from '../api.ts';
+import { LANGUAGE_NAMES, setLanguage } from '../language.tsx';
 import { Icon, Message, Sidebar } from '../ui.tsx';
 import { allSaved, useAutosave } from './autosave.ts';
 import { Editor } from './Editor.tsx';
@@ -10,7 +11,7 @@ import { firstTab, Results, type ResultTab } from './Results.tsx';
 import { Splitter } from './Splitter.tsx';
 
 type File = WorkspaceView['files'][number];
-const SOURCE = /\.(cpp|cc|cxx)$/;
+const SOURCE = /\.(cpp|cc|cxx|py)$/;
 const baseName = (path: string): string => path.split('/').pop()!;
 
 /** The file to start with, and the tabs that are open next to it. */
@@ -82,6 +83,8 @@ function Workspace({ initial }: { initial: WorkspaceView }) {
   const [code, codeError] = useAutosave<Record<string, string>>((files, keepalive) => api(`/problems/${id}/code`, { method: 'PUT', json: { files }, keepalive }));
   const [noteSaver, notesError] = useAutosave<Notes>((change, keepalive) => api(`/problems/${id}/notes`, { method: 'PUT', json: change, keepalive }));
   useTitle(view.title);
+  // The way back leads to the list that this problem is in.
+  useEffect(() => { setLanguage(initial.language); }, [initial.language]);
 
   const busy = starting || (runId !== null && (run === null || run.step === 'running'));
   const start = async (kind: JobKind): Promise<void> => {
@@ -166,7 +169,7 @@ function Workspace({ initial }: { initial: WorkspaceView }) {
     <>
       <header className="workspace-header">
         <div className="crumbs"><Link href="/problems">Problems</Link><span aria-hidden="true" className="faint">/</span><h1>{view.title}</h1></div>
-        <span className="muted">{view.category}, {view.difficulty}</span>
+        <span className="muted">{LANGUAGE_NAMES[view.language]}, {view.category}, {view.difficulty}</span>
         <div role="img" aria-label={`Stage progress: ${view.stagesPassed} of ${view.stages.length} passed`} className="stage-chips">
           {view.stages.map((_, i) => {
             const [label, icon, tone] = stageState(view, i + 1);
@@ -200,7 +203,7 @@ function Workspace({ initial }: { initial: WorkspaceView }) {
                 ))}
                 {readOnly && <span className="read-only">Read-only</span>}
               </div>
-              <Editor files={view.files} path={file} marks={marks} target={target} onEdit={onEdit} />
+              <Editor language={view.language} files={view.files} path={file} marks={marks} target={target} onEdit={onEdit} />
             </div>
           </section>
           <Splitter axis="y" value={height} min={140} max={560} label="Resize results panel, use up and down arrow keys" onChange={setBottom} />

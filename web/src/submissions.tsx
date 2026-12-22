@@ -10,8 +10,10 @@ export function ResultStatus({ row, size = 14 }: { row: SubmissionRow; size?: nu
   return <span className={`status ${ok ? 'ok' : 'error'}`}><Icon name={ok ? 'check' : 'x'} size={size} />{row.result}</span>;
 }
 
-function sanitizerSummary(row: SubmissionRow): [string, IconName, Tone] {
-  const all = Object.entries(row.sanitizers) as [SanitizerName, SubmissionRow['sanitizers'][SanitizerName]][];
+type Sanitizers = NonNullable<SubmissionRow['sanitizers']>;
+
+function sanitizerSummary(sanitizers: Sanitizers): [string, IconName, Tone] {
+  const all = Object.entries(sanitizers) as [SanitizerName, Sanitizers[SanitizerName]][];
   const having = (status: string) => all.filter(([, s]) => s.status === status);
   const names = (list: typeof all): string => list.map(([name]) => SANITIZER_LABELS[name]).join(', ');
   const errors = having('errors'), incomplete = having('incomplete'), missing = having('unavailable'), partial = having('partial');
@@ -24,6 +26,7 @@ function sanitizerSummary(row: SubmissionRow): [string, IconName, Tone] {
 }
 
 export function SanitizerSummary({ row }: { row: SubmissionRow }) {
-  const [text, icon, tone] = sanitizerSummary(row);
+  if (!row.sanitizers) return null;
+  const [text, icon, tone] = sanitizerSummary(row.sanitizers);
   return <span className={`status ${tone}`}><Icon name={icon} size={14} />{text}</span>;
 }

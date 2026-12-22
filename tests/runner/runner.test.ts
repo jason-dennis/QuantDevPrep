@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { readFolder } from '../../server/runner/folder.ts';
 import { runJob } from '../../server/runner/runner.ts';
 import { detectToolchain, type Toolchain } from '../../server/runner/toolchain.ts';
-import type { JobKind, JobResult, JobSpec, Limits, ProgressEvent } from '../../server/runner/types.ts';
+import type { CppResult, JobKind, JobSpec, Limits, ProgressEvent } from '../../server/runner/types.ts';
 
 // A folder of its own, to see that no job leaves anything behind.
 process.env.TMPDIR = realpathSync(mkdtempSync(join(tmpdir(), 'quantdevprep-runner-')));
@@ -35,10 +35,10 @@ const folder = (name: string): Promise<JobSpec> =>
 
 async function job(
   name: string, kind: JobKind = 'run', limits: Partial<Limits> = {}, report?: (e: ProgressEvent) => void,
-): Promise<JobResult> {
+): Promise<CppResult> {
   return runJob(await folder(name), kind, toolchain, report, limits);
 }
-const statuses = (r: JobResult) => Object.fromEntries(r.tests.map((t) => [t.name, t.status]));
+const statuses = (r: CppResult) => Object.fromEntries(r.tests.map((t) => [t.name, t.status]));
 
 describe.concurrent('runner', () => {
   test('passing: Run uses visible tests only', async () => {
@@ -267,14 +267,14 @@ TEST(waits) {
 `;
     const race = 'TEST(races) {\n    int n = 0;\n    std::thread other([&] { for (int i = 0; i < 9999; ++i) ++n; });\n    for (int i = 0; i < 9999; ++i) ++n;\n    other.join();\n}\n';
     const submit = (visibleTests: string) => runJob(
-      { files: {}, support: {}, visibleTests, checks: { asan: false, ubsan: false, tsan: true, benchmark: false } }, 'submit', found.toolchain);
+      { language: 'cpp', files: {}, support: {}, visibleTests, checks: { asan: false, ubsan: false, tsan: true, benchmark: false } }, 'submit', found.toolchain);
     const partial = await submit(waits);
     expect(partial).toMatchObject({ passed: true, sanitizers: { tsan: { status: 'partial', message: expect.stringMatching(/could not check: waits$/), reports: [] } } });
     // A race in another test is still found, and still fails.
     const racing = await submit(waits + race);
     expect(racing).toMatchObject({ passed: false, sanitizers: { tsan: { status: 'errors', reports: [{ title: 'data race', tests: ['races'] }] } } });
     // The same crash without the known bug is not excused.
-    const unknown = await runJob({ files: {}, support: {}, visibleTests: waits, checks: { asan: false, ubsan: false, tsan: true, benchmark: false } },
+    const unknown = await runJob({ language: 'cpp', files: {}, support: {}, visibleTests: waits, checks: { asan: false, ubsan: false, tsan: true, benchmark: false } },
       'submit', { ...found.toolchain, tsanCannotWait: false });
     expect(unknown).toMatchObject({ passed: false, sanitizers: { tsan: { status: 'incomplete' } } });
   } finally {

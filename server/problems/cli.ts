@@ -4,7 +4,9 @@
 import { readFile } from 'node:fs/promises';
 import { openDatabase } from '../db.ts';
 import { bundledDir, defaultDataDir } from '../paths.ts';
+import { LANGUAGE_NAMES } from '../runner/languages.ts';
 import { JobQueue } from '../runner/queue.ts';
+import { pythonFinder } from '../runner/python.ts';
 import { detectToolchain } from '../runner/toolchain.ts';
 import { loadBundled } from './bundled.ts';
 import { ImportJob } from './import.ts';
@@ -29,13 +31,13 @@ async function main(): Promise<number> {
     for (const place of ['problems', 'drafts'] as const) {
       const { problems, errors } = await store.list(place);
       console.log(`${place === 'problems' ? 'Published' : 'Drafts'}: ${problems.length}`);
-      for (const { manifest: m } of problems) console.log(`  ${m.id}: ${m.title} (${m.category}, ${m.difficulty}, ${m.stages.length} stages)`);
+      for (const { manifest: m } of problems) console.log(`  ${m.id}: ${m.title} (${LANGUAGE_NAMES[m.language]}, ${m.category}, ${m.difficulty}, ${m.stages.length} stages)`);
       for (const error of errors) console.log(`  ${error}`);
     }
     return 0;
   }
 
-  const job = new ImportJob({ store, queue: new JobQueue(), toolchain: await detectToolchain() });
+  const job = new ImportJob({ store, queue: new JobQueue(), toolchain: detectToolchain(), python: pythonFinder() });
   job.subscribe((state) => {
     if (state.step !== 'verifying' || !state.progress) return;
     const { stage, stages, event } = state.progress;

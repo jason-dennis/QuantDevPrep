@@ -108,7 +108,7 @@ function Solution({ view }: { view: WorkspaceView }) {
           {state.map((f, i) => <button key={f.path} type="button" className="chip mono" aria-pressed={f === file} onClick={() => setIndex(i)}>{f.path}</button>)}
         </div>
       )}
-      <ColoredCode text={file.content} label={file.path} />
+      <ColoredCode language={view.language} text={file.content} label={file.path} />
     </div>
   );
 }

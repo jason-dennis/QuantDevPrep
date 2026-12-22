@@ -1,6 +1,6 @@
 import type { JobQueue } from '../runner/queue.ts';
-import type { ToolchainResult } from '../runner/toolchain.ts';
-import type { Limits, SanitizerName } from '../runner/types.ts';
+import { findRunner, LANGUAGE_NAMES, type Environments } from '../runner/languages.ts';
+import type { Language, Limits, SanitizerName } from '../runner/types.ts';
 import { parseProblem, type Problem } from './format.ts';
 import type { ProblemStore } from './store.ts';
 import { verifyProblem, type VerificationFailure, type VerificationProgress } from './verify.ts';
@@ -11,18 +11,16 @@ export type ImportState =
   | { step: 'invalid'; issues: Issue[] }
   /** The id is taken. Nothing happens until the user decides. */
   | { step: 'exists'; id: string; title: string; published: string | null; bundled: boolean; draft: string | null }
-  | { step: 'verifying'; id: string; title: string; stageTitles: string[]; progress: VerificationProgress | null }
+  | { step: 'verifying'; language: Language; id: string; title: string; stageTitles: string[]; progress: VerificationProgress | null }
   | { step: 'failed'; id: string; title: string; failure: VerificationFailure }
   | { step: 'ready'; id: string; title: string; notChecked: SanitizerName[] }
   | { step: 'cancelled' }
-  /** Something other than the zip is wrong, for example no compiler. */
+  /** Something other than the zip is wrong, for example no compiler or no Python. */
   | { step: 'error'; message: string };
 
-export interface ImportServices {
+export interface ImportServices extends Environments {
   store: ProblemStore;
   queue: JobQueue;
-  /** Looking for a compiler takes a few seconds, so this may still be pending. */
-  toolchain: ToolchainResult | Promise<ToolchainResult>;
   limits?: Partial<Limits>;
 }
 
@@ -63,8 +61,11 @@ export class ImportJob {
       const all = [...read.issues, ...issues];
       if (!problem || all.length > 0) return this.set({ step: 'invalid', issues: all });
 
-      const { id, title } = problem.manifest;
+      const { id, title, language } = problem.manifest;
       const { store } = this.services;
+      const existing = await store.languageOf(id);
+      if (existing !== null && existing !== language)
+        return this.set({ step: 'invalid', issues: [{ path: 'problem.json', message: `The id "${id}" already belongs to a ${LANGUAGE_NAMES[existing]} problem or its submissions. A problem cannot change its language, so give this ${LANGUAGE_NAMES[language]} problem another id.` }] });
       const titleOf = async (place: 'problems' | 'drafts'): Promise<string | null> =>
         store.has(place, id) ? (await store.load(place, id).catch(() => null))?.manifest.title ?? id : null;
       const [published, draft] = [await titleOf('problems'), await titleOf('drafts')];
@@ -89,13 +90,13 @@ export class ImportJob {
 
   private async verify(problem: Problem, files: ProblemFiles): Promise<void> {
     const { store, queue, limits } = this.services;
-    const { id, title } = problem.manifest;
+    const { id, title, language } = problem.manifest;
     const stageTitles = problem.manifest.stages.map((s) => s.title);
-    this.set({ step: 'verifying', id, title, stageTitles, progress: null });
-    const toolchain = await this.services.toolchain;
-    if (!toolchain.ok) return this.set({ step: 'error', message: toolchain.message });
-    const result = await verifyProblem(problem, toolchain.toolchain, queue,
-      (progress) => this.set({ step: 'verifying', id, title, stageTitles, progress }), limits);
+    this.set({ step: 'verifying', language, id, title, stageTitles, progress: null });
+    const found = await findRunner(language, this.services);
+    if (!found.ok) return this.set({ step: 'error', message: found.message });
+    const result = await verifyProblem(problem, found.runner, queue,
+      (progress) => this.set({ step: 'verifying', language, id, title, stageTitles, progress }), limits);
     if (!result.ok) return this.set({ step: 'failed', id, title, failure: result.failure });
     await store.saveDraft(problem, files, result.verification);
     this.set({ step: 'ready', id, title, notChecked: result.verification.notChecked });

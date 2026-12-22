@@ -6,6 +6,7 @@ import { openDatabase } from './db.ts';
 import { bundledDir, defaultDataDir } from './paths.ts';
 import { formatIssues, loadBundled } from './problems/bundled.ts';
 import { ProblemStore } from './problems/store.ts';
+import { pythonFinder } from './runner/python.ts';
 import { detectToolchain } from './runner/toolchain.ts';
 
 async function main(): Promise<void> {
@@ -20,7 +21,8 @@ async function main(): Promise<void> {
   const store = new ProblemStore(dataDir, db, problems);
   await store.open();
   const toolchain = detectToolchain();
-  const app = buildApp({ db, store, toolchain, port });
+  const python = pythonFinder();
+  const app = buildApp({ db, store, toolchain, python, port });
 
   let closing = false;
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
@@ -43,12 +45,14 @@ async function main(): Promise<void> {
     console.log(`\nSkipped ${join(bundledDir(), folder)}, because it is not valid:\n${formatIssues(issues, '(folder)')}\n`);
 
   const found = await toolchain;
-  if (!found.ok) console.log(`\n${found.message}\nThe app works without it, but cannot import problems or run code.`);
+  if (!found.ok) console.log(`\n${found.message}\nThe app works without it, but cannot import C++ problems or run C++ code.`);
   else {
     const { version, sanitizers } = found.toolchain;
     const missing = Object.entries(sanitizers).filter(([, ok]) => !ok).map(([name]) => ({ asan: 'ASan', ubsan: 'UBSan', tsan: 'TSan' })[name]);
     console.log(`Compiler: ${version}${missing.length > 0 ? `\nNot available with this compiler: ${missing.join(', ')}` : ''}`);
   }
+  const foundPython = await python();
+  console.log(foundPython.ok ? `${foundPython.python.version}, ${foundPython.python.packages}` : `\n${foundPython.message}\nThe C++ problems work without it.`);
 }
 
 main().catch((error: unknown) => {

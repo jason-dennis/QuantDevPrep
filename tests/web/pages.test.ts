@@ -14,10 +14,10 @@ const importZip = async (file: ReturnType<typeof zip>) => { await page.locator('
 describePages('pages', () => {
   test('import, reload, review and publish', async () => {
     await open('/');
-    await see('You have not started a problem yet.');
+    await see('You have not started a C++ problem yet.');
     await see('of 0 problems solved');
     await page.getByRole('link', { name: 'Choose a problem' }).click();
-    await see('No problems yet');
+    await see('No C++ problems yet');
     await page.getByRole('main').getByRole('link', { name: 'Add problem' }).first().click();
     await see('Only import zips you trust.');
     await importZip(zip());

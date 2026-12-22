@@ -1,5 +1,9 @@
+import { mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import type { Dashboard, SubmissionDetail, SubmissionRow } from '../../server/api-types.ts';
+import { openDatabase } from '../../server/db.ts';
 import type { RunTest } from '../../server/workspace/view.ts';
 import { addSubmission, testServer } from '../helpers.ts';
 
@@ -81,4 +85,44 @@ test('the dashboard sums up published problems', async () => {
   const later = await get<Dashboard>('/api/dashboard');
   expect(later.next).toMatchObject({ id: 'three', last: { id: 12, result: 'Passed' } });
   expect(later.submissions.map((s) => s.id)).toEqual([12, 11, 10, 9, 8, 7, 6, 5, 4]);
+});
+
+test('each language has a dashboard of its own', async () => {
+  await publish('one', 'One', 'Shared');
+  await server.addPythonDraft({ id: 'snake', title: 'Snake', category: 'Shared' });
+  await server.store.publish('snake');
+  work('one', 1, '2026-01-01T00:00:00.000Z');
+  work('snake', 1, '2026-01-02T00:00:00.000Z');
+  addSubmission(server.db, { id: 'one', title: 'One' });
+  addSubmission(server.db, { id: 'snake', title: 'Snake', language: 'python' });
+  for (const [language, title, id] of [['cpp', 'One', 1], ['python', 'Snake', 2]] as const) {
+    const { next, submissions, categories, activity } = await get<Dashboard>(`/api/dashboard?language=${language}`);
+    expect(next).toMatchObject({ title });
+    expect(submissions.map((s) => [s.id, s.language])).toEqual([[id, language]]);
+    expect(categories).toEqual([{ name: 'Shared', total: 1, solved: 0, inProgress: 1 }]);
+    expect(activity.map((a) => a.title)).toEqual([title]);
+  }
+  expect((await get<SubmissionRow[]>('/api/submissions')).map((r) => [r.language, r.sanitizers === null])).toEqual([['python', true], ['cpp', false]]);
+  expect(await get<SubmissionDetail>('/api/submissions/2')).toMatchObject({ language: 'python', reports: null, bench: null });
+  expect(await get('/api/dashboard?language=java')).toHaveProperty('message');
+});
+
+test('a database from before Python keeps everything, as C++', async () => {
+  const folder = await mkdtemp(join(tmpdir(), 'quantdevprep-old-'));
+  try {
+    const old = openDatabase(folder);
+    addSubmission(old, { files: { 'a.cpp': 'mine' } });
+    old.exec(`INSERT INTO notes VALUES ('dummy-add', 'My note', '{}', 'now'); INSERT INTO code VALUES ('dummy-add', 'a.cpp', 'mine', 'now');
+      INSERT INTO activity (created_at, kind, problem_id, problem_title) VALUES ('now', 'solved', 'dummy-add', 'Dummy Add');
+      ALTER TABLE submissions DROP COLUMN language; ALTER TABLE activity DROP COLUMN language; PRAGMA user_version = 1`);
+    const all = (db: typeof old) => Object.fromEntries(['submissions', 'activity', 'notes', 'code'].map((t) => [t, db.prepare(`SELECT * FROM ${t}`).all() as object[]]));
+    const before = all(old);
+    old.close();
+    const now = openDatabase(folder);
+    const added = (rows: object[]) => rows.map((r) => ({ ...r, language: 'cpp' }));
+    expect(all(now)).toEqual({ ...before, submissions: added(before.submissions!), activity: added(before.activity!) });
+    now.close();
+  } finally {
+    await rm(folder, { recursive: true, force: true });
+  }
 });

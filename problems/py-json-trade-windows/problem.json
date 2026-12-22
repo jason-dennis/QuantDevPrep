@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-json-trade-windows",
+  "title": "Trades from JSON",
+  "category": "Time Series",
+  "description": "Read a JSON file with trades and answer questions about time windows. The file comes from another team, and some of its records are broken. In stage 1 you turn the text into clean trades, in stage 2 you group them into windows of several days, and in stage 3 you look at a window that moves from trade to trade.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Read the file"
+    },
+    {
+      "title": "Windows of days"
+    },
+    {
+      "title": "A window that moves"
+    }
+  ]
+}

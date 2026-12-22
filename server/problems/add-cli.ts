@@ -5,8 +5,10 @@ import { join } from 'node:path';
 import { createInterface } from 'node:readline';
 import { bundledDir, defaultDataDir } from '../paths.ts';
 import { JobQueue } from '../runner/queue.ts';
+import { findRunner, LANGUAGE_NAMES } from '../runner/languages.ts';
+import { pythonFinder } from '../runner/python.ts';
 import { detectToolchain } from '../runner/toolchain.ts';
-import { formatIssues, writeBundled } from './bundled.ts';
+import { formatIssues, loadBundled, writeBundled } from './bundled.ts';
 import { parseProblem } from './format.ts';
 import { verifyProblem } from './verify.ts';
 import { readZip } from './zip.ts';
@@ -37,20 +39,25 @@ async function main(): Promise<number> {
     return 1;
   }
 
-  const { id, title, stages } = problem.manifest;
+  const { id, title, stages, language } = problem.manifest;
   const root = bundledDir();
   const exists = existsSync(join(root, id));
+  const old = exists ? (await loadBundled(root)).problems.get(id)?.manifest.language : undefined;
+  if (old !== undefined && old !== language) {
+    console.log(`${join(root, id)} is a ${LANGUAGE_NAMES[old]} problem. A problem cannot change its language, so give this ${LANGUAGE_NAMES[language]} problem another id. Nothing was changed.`);
+    return 1;
+  }
   if (exists && !await confirm(`${join(root, id)} already exists. Replace it with "${title}"?`)) {
     console.log('\nCancelled. Nothing was changed.');
     return 1;
   }
-  const found = await detectToolchain();
+  const found = await findRunner(language, { toolchain: language === 'cpp' ? await detectToolchain() : { ok: false, message: '' }, python: pythonFinder() });
   if (!found.ok) {
     console.error(found.message);
     return 2;
   }
   console.log(`Verifying "${title}", ${stages.length} ${stages.length === 1 ? 'stage' : 'stages'} ...`);
-  const result = await verifyProblem(problem, found.toolchain, new JobQueue());
+  const result = await verifyProblem(problem, found.runner, new JobQueue());
   if (!result.ok) {
     const { stage, stageTitle, reason, output } = result.failure;
     console.log(`Verification failed in stage ${stage}, ${stageTitle}: ${reason}\nNothing was changed.\n\n${output}`);

@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'wouter';
-import type { ProgressEvent, SanitizerName, StepName } from '../../server/api-types.ts';
+import type { Language, ProgressEvent, SanitizerName, StepName } from '../../server/api-types.ts';
 import { useTitle } from './api.ts';
 import { setTheme, useTheme } from './theme.ts';
 
@@ -123,11 +123,13 @@ const STEP_LABELS: Record<StepName, string> = {
   compile: 'Compile', tests: 'All stage tests', asan_ubsan: 'ASan and UBSan', tsan: 'TSan', bench: 'Benchmark',
 };
 
-/** The steps of a running job. */
-export function StepList({ steps, labels = {}, names = Object.keys(STEP_LABELS) as StepName[] }: {
-  steps: Partial<Record<StepName, ProgressEvent>>; labels?: Partial<Record<StepName, string>>; names?: StepName[];
+/** The steps of a running job. Python has no steps for sanitizers and a benchmark. */
+export function StepList({ language, steps, labels: other = {}, names = Object.keys(STEP_LABELS) as StepName[] }: {
+  language: Language; steps: Partial<Record<StepName, ProgressEvent>>; labels?: Partial<Record<StepName, string>>; names?: StepName[];
 }) {
-  return names.map((name) => {
+  const python = language === 'python';
+  const labels = python ? { compile: 'Syntax check', ...other } : other;
+  return names.filter((name) => !python || name === 'compile' || name === 'tests').map((name) => {
     const step = steps[name];
     const [icon, tone]: [IconName, Tone] =
       step?.state === 'done' ? ['check', 'ok'] : step?.state === 'failed' ? ['x', 'error']

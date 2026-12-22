@@ -1,3 +1,11 @@
+export type Language = 'cpp' | 'python';
+
+/** Where the tests are in the project folder. */
+export const TEST_FILES: Record<Language, { visible: string; hidden: string }> = {
+  cpp: { visible: 'tests/visible_tests.cpp', hidden: 'tests/hidden_tests.cpp' },
+  python: { visible: 'tests/visible_tests.py', hidden: 'tests/hidden_tests.py' },
+};
+
 export type SanitizerName = 'asan' | 'ubsan' | 'tsan';
 
 export interface Checks {
@@ -9,9 +17,10 @@ export interface Checks {
 
 /** Everything one job needs. Keys of `files` and `support` are relative paths. */
 export interface JobSpec {
+  language: Language;
   /** Submitted and read-only files, for example "src/order_book.cpp". */
   files: Record<string, string>;
-  /** Helper headers, relative to support/. */
+  /** Helper headers or modules, relative to support/. */
   support: Record<string, string>;
   visibleTests: string;
   hiddenTests?: string;
@@ -19,7 +28,7 @@ export interface JobSpec {
   checks: Checks;
 }
 
-/** run: visible tests only. submit: all tests, then sanitizers, then benchmark. */
+/** run: visible tests only. submit: all tests, then for C++ the sanitizers and the benchmark. */
 export type JobKind = 'run' | 'submit';
 
 export interface Limits {
@@ -127,14 +136,20 @@ export interface BenchResult {
 }
 
 export interface JobResult {
+  language: Language;
   kind: JobKind;
   passed: boolean;
+  /** For Python, the syntax check. */
   compile: CompileResult;
   tests: TestResult[];
-  sanitizers: Record<SanitizerName, SanitizerResult>;
-  bench: BenchResult;
+  /** Only for C++, like the benchmark. */
+  sanitizers?: Record<SanitizerName, SanitizerResult>;
+  bench?: BenchResult;
   ms: number;
 }
+
+/** C++ always has both, also if they did not run. */
+export type CppResult = JobResult & Required<Pick<JobResult, 'sanitizers' | 'bench'>>;
 
 export type StepName = 'compile' | 'tests' | 'asan_ubsan' | 'tsan' | 'bench';
 

@@ -142,13 +142,13 @@ describe('format', () => {
 
   test('test files are split without losing code', () => {
     const code = '#include "test.h"\n\nTEST(a) {\n    f("}"); // }\n    if (x) { g(\'{\'); }\n}\n\nstatic int helper() { return 1\'000; }\nTEST(b) {}\n// end\n';
-    expect(splitTests(code)).toEqual([
+    expect(splitTests(code, 'cpp')).toEqual([
       { name: 'a', code: '#include "test.h"\n\nTEST(a) {\n    f("}"); // }\n    if (x) { g(\'{\'); }\n}' },
       { name: 'b', code: 'static int helper() { return 1\'000; }\nTEST(b) {}\n// end' },
     ]);
   });
 
   test('test names ignore comments and strings', () => {
-    expect(testNames('TEST(a) {}\n// TEST(b)\n/* TEST(c) */ const char* s = "TEST(d) // ";\nTEST( e ) {}')).toEqual(['a', 'e']);
+    expect(testNames('TEST(a) {}\n// TEST(b)\n/* TEST(c) */ const char* s = "TEST(d) // ";\nTEST( e ) {}', 'cpp')).toEqual(['a', 'e']);
   });
 });

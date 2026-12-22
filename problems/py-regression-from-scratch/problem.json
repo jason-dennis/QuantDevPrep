@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-regression-from-scratch",
+  "title": "Regression from Scratch",
+  "category": "Research",
+  "description": "Write a linear regression yourself, only with NumPy. A regression finds the line that fits best through many points, and it is behind most simple models in finance. In stage 1 you fit one line, in stage 2 you use several inputs and also say how sure you are about the result, and in stage 3 you calculate it again for every day of a long history, which has to be fast. Libraries such as scikit-learn, statsmodels and SciPy are not allowed, and neither is `numpy.polyfit`.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "One line"
+    },
+    {
+      "title": "Several inputs, and how sure are we?"
+    },
+    {
+      "title": "Every day again"
+    }
+  ]
+}

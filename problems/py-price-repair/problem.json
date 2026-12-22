@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-price-repair",
+  "title": "Price Table Repair",
+  "category": "Time Series",
+  "description": "Prepare daily closing prices so that somebody can calculate with them. The data comes from several sources and has missing days, repeated rows and typing mistakes. In stage 1 you build a clean table, in stage 2 you calculate returns without inventing any, and in stage 3 you find prices that must be wrong. Most errors in research come from this step, so the details matter.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "One clean table"
+    },
+    {
+      "title": "Returns"
+    },
+    {
+      "title": "Prices that must be wrong"
+    }
+  ]
+}

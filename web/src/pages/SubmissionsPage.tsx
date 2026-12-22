@@ -3,6 +3,7 @@ import { Link } from 'wouter';
 import type { SubmissionRow } from '../../../server/api-types.ts';
 import { useApi } from '../api.ts';
 import { count, dateTime, nanoseconds } from '../format.ts';
+import { LANGUAGE_NAMES } from '../language.tsx';
 import { ResultStatus, SanitizerSummary, testCount } from '../submissions.tsx';
 import { Message, Page } from '../ui.tsx';
 
@@ -14,7 +15,7 @@ function List({ rows }: { rows: SubmissionRow[] }) {
     <table className="table submissions">
       <thead>
         <tr>
-          <th scope="col" className="right">#</th><th scope="col">Problem</th><th scope="col" className="right">Stage</th>
+          <th scope="col" className="right">#</th><th scope="col">Problem</th><th scope="col">Language</th><th scope="col" className="right">Stage</th>
           <th scope="col" className="right">Date</th><th scope="col">Result</th><th scope="col" className="right">Tests</th>
           <th scope="col">Sanitizers</th><th scope="col" className="right">p50, ns</th><th scope="col" className="right">p99, ns</th>
         </tr>
@@ -23,9 +24,10 @@ function List({ rows }: { rows: SubmissionRow[] }) {
         {rows.map((r) => (
           <tr key={r.id}>
             <td className="right"><Link href={`/submissions/${r.id}`} aria-label={`Open submission ${r.id}`}>{r.id}</Link></td>
-            <th scope="row">{r.title}</th><td className="right">{r.stage}</td><td className="right">{dateTime(r.date)}</td>
+            <th scope="row">{r.title}</th><td>{LANGUAGE_NAMES[r.language]}</td><td className="right">{r.stage}</td><td className="right">{dateTime(r.date)}</td>
             <td><ResultStatus row={r} /></td><td className="right">{testCount(r)}</td><td><SanitizerSummary row={r} /></td>
-            <td className="right">{r.p50Ns === null ? '–' : nanoseconds(r.p50Ns)}</td><td className="right">{r.p99Ns === null ? '–' : nanoseconds(r.p99Ns)}</td>
+            {/* Python has no benchmark, which is not the same as one that did not run. */}
+            {[r.p50Ns, r.p99Ns].map((ns, i) => <td key={i} className="right">{ns !== null ? nanoseconds(ns) : r.language === 'cpp' && '–'}</td>)}
           </tr>
         ))}
       </tbody>

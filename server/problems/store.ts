@@ -4,6 +4,7 @@ import { mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/p
 import { dirname, join, relative } from 'node:path';
 import { addActivity, type Db } from '../db.ts';
 import { parseProblem, type Problem } from './format.ts';
+import type { Language } from '../runner/types.ts';
 import type { Verification } from './verify.ts';
 import type { ProblemFiles } from './zip.ts';
 
@@ -64,6 +65,16 @@ export class ProblemStore {
     return this.bundled.has(id) && !existsSync(this.folder('problems', id));
   }
 
+  /** The language that an id already belongs to: of its problem or draft, or of old submissions. */
+  async languageOf(id: string): Promise<Language | null> {
+    for (const place of ['problems', 'drafts'] as const) {
+      const problem = await this.load(place, id).catch(() => null);
+      if (problem) return problem.manifest.language;
+    }
+    const row = this.db.prepare('SELECT language FROM submissions WHERE problem_id = ? ORDER BY id DESC LIMIT 1').get(id) as { language: Language } | undefined;
+    return row?.language ?? null;
+  }
+
   async load(place: 'drafts', id: string): Promise<StoredProblem | null>;
   async load(place: Place, id: string): Promise<Problem | null>;
   async load(place: Place, id: string): Promise<Problem | null> {
@@ -106,7 +117,7 @@ export class ProblemStore {
 
   /** Saves a verified import as a draft. An older draft with this id is replaced. */
   async saveDraft(problem: Problem, files: ProblemFiles, verification: Verification): Promise<void> {
-    const { id, title } = problem.manifest;
+    const { id, title, language } = problem.manifest;
     const staging = this.path('staging', randomUUID());
     try {
       for (const [name, text] of [...files, [VERIFICATION, JSON.stringify(verification, null, 2)] as const]) {
@@ -120,7 +131,7 @@ export class ProblemStore {
     } finally {
       await rm(staging, { recursive: true, force: true });
     }
-    addActivity(this.db, 'draft', id, title);
+    addActivity(this.db, language, 'draft', id, title);
   }
 
   async discardDraft(id: string): Promise<void> {

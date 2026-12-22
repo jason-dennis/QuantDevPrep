@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-sharpe-monitor",
+  "title": "Sharpe Monitor",
+  "category": "Time Series",
+  "description": "Measure how good a trading strategy is. The Sharpe ratio says how much return we get for each unit of risk. In stage 1 you calculate one number for the whole history, in stage 2 you see how it changes over time with a window of a fixed number of days, and in stage 3 the window follows the calendar, because real data has gaps.",
+  "difficulty": "Easy",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "One number"
+    },
+    {
+      "title": "The last days"
+    },
+    {
+      "title": "The calendar"
+    }
+  ]
+}

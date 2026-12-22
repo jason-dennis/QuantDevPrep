@@ -62,7 +62,7 @@ function DropZone({ onFile, onError }: { onFile: (file: File) => void; onError: 
       onDrop={drop}
     >
       <h2>Drop a problem zip here</h2>
-      <p className="muted">One .zip file with a problem.json, up to {MAX_MB} MB. The format is described in docs/problem-format.md.</p>
+      <p className="muted">One .zip file with a problem.json, up to {MAX_MB} MB. The format is described in docs/problem-format.md, and for Python in docs/python-problems.md.</p>
       <button type="button" className="button" onClick={() => input.current?.click()}>Choose file</button>
       <input
         ref={input} type="file" accept=".zip,application/zip" hidden aria-label="Problem zip"
@@ -115,7 +115,7 @@ function Result({ state, decide }: { state: ImportState; decide: (answer: 'repla
       return (
         <Panel>
           <h2><Icon name="spin" tone="accent" />Verifying the solution of “{state.title}”</h2>
-          <p className="muted">Every stage is built with its model solution and has to pass all of its tests and checks.</p>
+          <p className="muted">{state.language === 'python' ? 'Every stage runs with its model solution and has to pass all of its tests.' : 'Every stage is built with its model solution and has to pass all of its tests and checks.'}</p>
           <div className="verify-stages">
             {state.stageTitles.map((title, i) => {
               const n = i + 1;
@@ -125,7 +125,7 @@ function Result({ state, decide }: { state: ImportState; decide: (answer: 'repla
                     <Icon name={n < current ? 'check' : n === current ? 'right' : 'dash'} tone={n < current ? 'ok' : n === current ? 'accent' : 'faint'} />
                     {n}. {title}
                   </div>
-                  {n === current && <div className="verify-steps"><StepList steps={state.progress?.steps ?? {}} /></div>}
+                  {n === current && <div className="verify-steps"><StepList language={state.language} steps={state.progress?.steps ?? {}} /></div>}
                 </div>
               );
             })}
@@ -201,10 +201,10 @@ export function AddProblemPage() {
       <div className="scroll">
         <div className="add-problem">
           {compiler?.state === 'missing' && (
-            <Panel tone="error"><h2><Icon name="warn" tone="error" />No C++ compiler</h2><p>{compiler.message} Then start QuantDevPrep again.</p></Panel>
+            <Panel tone="error"><h2><Icon name="warn" tone="error" />No C++ compiler</h2><p>{compiler.message} Then start QuantDevPrep again. Python problems do not need it.</p></Panel>
           )}
           {!busy && <DropZone onFile={(file) => void upload(file)} onError={setError} />}
-          <p className="notice"><Icon name="warn" tone="accent" />Importing compiles and runs the code in the zip on your computer, without a sandbox. Only import zips you trust.</p>
+          <p className="notice"><Icon name="warn" tone="accent" />Importing runs the code in the zip on your computer, without a sandbox. Only import zips you trust.</p>
           {error && <Panel tone="error"><h2><Icon name="x" tone="error" />{error}</h2></Panel>}
           {uploading ? <Panel><h2><Icon name="spin" tone="accent" />Reading {uploading}</h2></Panel>
             : !error && state && <Result state={state} decide={decide} />}

@@ -3,7 +3,7 @@ import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
-import type { CompilerStatus, DraftReview } from './api-types.ts';
+import type { CompilerStatus, DraftReview, Language, PythonStatus } from './api-types.ts';
 import type { Db } from './db.ts';
 import { listProblems, listSubmissions, loadDashboard, loadSubmission, toFiles } from './history.ts';
 import { splitTests } from './problems/format.ts';
@@ -11,6 +11,7 @@ import { ImportJob, type ImportState } from './problems/import.ts';
 import type { ProblemStore, StoredProblem } from './problems/store.ts';
 import { ZIP_LIMITS } from './problems/zip.ts';
 import { JobQueue } from './runner/queue.ts';
+import type { PythonResult } from './runner/python.ts';
 import type { ToolchainResult } from './runner/toolchain.ts';
 import type { Limits } from './runner/types.ts';
 import { workspaceRoutes } from './workspace/routes.ts';
@@ -20,6 +21,8 @@ export interface AppOptions {
   db: Db;
   store: ProblemStore;
   toolchain: Promise<ToolchainResult>;
+  /** Looked for when it is needed, so that C++ never waits for it. */
+  python: () => Promise<PythonResult>;
   /** The port the browser uses, for checking Host and Origin. */
   port: number;
   limits?: Partial<Limits>;
@@ -38,8 +41,8 @@ function toReview(problem: StoredProblem, replacesPublished: boolean): DraftRevi
     stages: problem.stages.map((s) => ({
       title: s.title, description: s.description, hints: s.hints,
       tests: [
-        ...splitTests(s.visibleTests).map((t) => ({ ...t, visible: true })),
-        ...splitTests(s.hiddenTests ?? '').map((t) => ({ ...t, visible: false })),
+        ...splitTests(s.visibleTests, manifest.language).map((t) => ({ ...t, visible: true })),
+        ...splitTests(s.hiddenTests ?? '', manifest.language).map((t) => ({ ...t, visible: false })),
       ],
       solution: toFiles(s.solution), bench: s.bench ?? null,
     })),
@@ -63,10 +66,10 @@ function stream<T>(
   send(source.state);
 }
 
-export function buildApp({ db, store, toolchain, port, limits }: AppOptions): FastifyInstance {
+export function buildApp({ db, store, toolchain, python, port, limits }: AppOptions): FastifyInstance {
   const app = Fastify({ bodyLimit: 2 * 1024 * 1024, forceCloseConnections: true });
   const queue = new JobQueue();
-  const workspaces = new Workspaces({ db, store, queue, toolchain, ...(limits ? { limits } : {}) });
+  const workspaces = new Workspaces({ db, store, queue, toolchain, python, ...(limits ? { limits } : {}) });
   const imports = new Map<string, ImportJob>();
   const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
 
@@ -99,8 +102,15 @@ export function buildApp({ db, store, toolchain, port, limits }: AppOptions): Fa
 
   app.get('/api/compiler', (): CompilerStatus => compiler);
 
+  app.get('/api/python', async (): Promise<PythonStatus> => {
+    const found = await python();
+    return found.ok ? { state: 'found', version: found.python.version } : { state: 'missing', message: found.message };
+  });
+
   app.get('/api/problems', () => listProblems(db, store));
-  app.get('/api/dashboard', () => loadDashboard(db, store));
+  app.get<{ Querystring: { language: Language } }>('/api/dashboard', {
+    schema: { querystring: { type: 'object', properties: { language: { enum: ['cpp', 'python'], default: 'cpp' } } } },
+  }, ({ query }) => loadDashboard(db, store, query.language));
   app.get('/api/submissions', () => listSubmissions(db));
   app.get<{ Params: { id: number } }>('/api/submissions/:id', {
     schema: { params: { type: 'object', properties: { id: { type: 'integer', minimum: 1 } } } },
@@ -130,7 +140,7 @@ export function buildApp({ db, store, toolchain, port, limits }: AppOptions): Fa
   app.post('/api/imports', { bodyLimit: ZIP_LIMITS.archiveBytes }, async (request, reply) => {
     if (!Buffer.isBuffer(request.body)) return reply.code(415).send({ message: 'Send a zip file.' });
     const id = randomUUID();
-    const job = new ImportJob({ store, queue, toolchain, ...(limits ? { limits } : {}) });
+    const job = new ImportJob({ store, queue, toolchain, python, ...(limits ? { limits } : {}) });
     imports.set(id, job);
     for (const [old, { state }] of imports)
       if (imports.size > KEPT_IMPORTS && FINAL_STEPS.includes(state.step)) imports.delete(old);

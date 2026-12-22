@@ -1,0 +1,31 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-honest-backtest",
+  "title": "Honest Backtest",
+  "category": "Research",
+  "description": "Test a trading strategy with old prices. This is called a backtest, and it is very easy to get a result that is far too good. In stage 1 you write a simple strategy and calculate its returns correctly, in stage 2 trading costs money, in stage 3 you measure how good and how dangerous the strategy is, and in stage 4 you write a detector for strategies that look into the future.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Not a day too early"
+    },
+    {
+      "title": "Nothing is free"
+    },
+    {
+      "title": "Good or dangerous?"
+    },
+    {
+      "title": "The time machine detector"
+    }
+  ]
+}

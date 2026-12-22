@@ -1,8 +1,11 @@
-import type { Checks } from '../runner/types.ts';
+import type { Checks, Language } from '../runner/types.ts';
+import { findTests, moduleNameIssue } from './python-source.ts';
 import type { Issue, ProblemFiles } from './zip.ts';
 
 export interface Manifest {
   formatVersion: 1;
+  /** Without this field, it is a C++ problem. */
+  language: Language;
   id: string;
   title: string;
   category: string;
@@ -37,7 +40,7 @@ const CODE = /\.(h|hh|hpp|hxx|inl|ipp|tpp|cpp|cc|cxx)$/;
 /** Also keeps a name from being read as a compiler option. */
 const PART = /^[A-Za-z0-9_][A-Za-z0-9_.+-]*$/;
 const CHECK_NAMES = ['asan', 'ubsan', 'tsan', 'benchmark'] as const;
-const FIELDS = ['formatVersion', 'id', 'title', 'category', 'description', 'difficulty', 'mode', 'checks', 'readOnly', 'stages'];
+const FIELDS = ['formatVersion', 'language', 'id', 'title', 'category', 'description', 'difficulty', 'mode', 'checks', 'readOnly', 'stages'];
 
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -48,7 +51,8 @@ function withoutComments(code: string): string {
   return code.replace(/"(?:\\.|[^"\\\n])*"|(?<![\da-fA-F])'(?:\\.|[^'\\\n])'|\/\/[^\n]*|\/\*[\s\S]*?\*\//g,
     (m) => m.replace(/[^\n]/g, ' '));
 }
-export function testNames(code: string): string[] {
+export function testNames(code: string, language: Language): string[] {
+  if (language === 'python') return findTests(code).map((t) => t.name);
   return [...withoutComments(code).matchAll(/\bTEST\s*\(\s*(\w+)\s*\)/g)].map((m) => m[1]!);
 }
 
@@ -56,7 +60,16 @@ export function testNames(code: string): string[] {
  * Splits a test file into one piece per test. Code between tests, such as
  * includes and helpers, belongs to the test after it, so nothing gets lost.
  */
-export function splitTests(code: string): { name: string; code: string }[] {
+export function splitTests(code: string, language: Language): { name: string; code: string }[] {
+  if (language === 'python') {
+    let from = 0;
+    return findTests(code).map(({ name, end }, i, all) => {
+      const to = i < all.length - 1 ? end : code.length;
+      const piece = { name, code: code.slice(from, to).replace(/^\s*\n/, '').trimEnd() };
+      from = to;
+      return piece;
+    });
+  }
   const plain = withoutComments(code);
   const starts = [...plain.matchAll(/\bTEST\s*\(\s*(\w+)\s*\)/g)];
   let from = 0;
@@ -94,6 +107,9 @@ function checkManifest(text: string, add: (message: string) => void): Partial<Ma
   for (const key of Object.keys(data)) if (!FIELDS.includes(key)) add(`Unknown field "${key}".`);
 
   if (data.formatVersion !== 1) add('"formatVersion" must be the number 1.');
+  if (data.language === undefined) good.language = 'cpp';
+  else if (data.language === 'cpp' || data.language === 'python') good.language = data.language;
+  else add('"language" must be "cpp" or "python". Without this field, it is a C++ problem.');
   if (typeof data.id === 'string' && data.id.length <= 64 && /^[a-z0-9]+(-[a-z0-9]+)*$/.test(data.id)) good.id = data.id;
   else add('"id" must be a slug of at most 64 characters: lowercase letters, digits and single hyphens, for example "lru-cache".');
   for (const [key, limit] of [['title', 100], ['category', 60]] as const) {
@@ -118,6 +134,9 @@ function checkManifest(text: string, add: (message: string) => void): Partial<Ma
     for (const name of wrong) add(`"checks.${name}" must be true or false.`);
     for (const key of Object.keys(checks))
       if (!(CHECK_NAMES as readonly string[]).includes(key)) add(`Unknown field "checks.${key}".`);
+    if (good.language === 'python')
+      for (const name of CHECK_NAMES)
+        if (checks[name] === true) add(`"checks.${name}" must be false, because Python problems have no sanitizers and no benchmark.`);
     if (wrong.length === 0) good.checks = {
       asan: checks.asan === true, ubsan: checks.ubsan === true, tsan: checks.tsan === true, benchmark: checks.benchmark === true,
     };
@@ -156,8 +175,26 @@ export function parseProblem(files: ProblemFiles): { problem: Problem | null; is
       : 'This file is missing.');
   }
 
+  // Without a readable language, the test files tell it, so that the other messages make sense.
+  const language = manifest.language ?? ([...files.keys()].some((p) => p.endsWith('/tests/visible.py')) ? 'python' : 'cpp');
+  const python = language === 'python';
+  const extension = python ? 'py' : 'cpp';
+  /** Why a file belongs to a problem in the other language, or ''. */
+  const otherLanguage = (path: string): string => {
+    if (python && CODE.test(path)) return 'A Python problem cannot contain C++ files.';
+    if (!python && path.endsWith('.py'))
+      return manifest.language === 'cpp' ? 'A C++ problem cannot contain Python files. For a Python problem, add "language": "python" to problem.json.' : 'A C++ problem cannot contain Python files.';
+    return '';
+  };
+
   const known = new Set(['problem.json']);
   const checkName = (path: string, name: string): boolean => {
+    if (python) {
+      const issue = otherLanguage(name) || (!name.endsWith('.py') ? 'Only Python files are allowed here (.py).'
+        : name.slice(0, -'.py'.length).split('/').map(moduleNameIssue).find(Boolean));
+      if (issue) add(path, issue);
+      return !issue;
+    }
     if (!name.split('/').every((part) => PART.test(part))) {
       add(path, 'Use only letters, digits and _ . + - in names, and start them with a letter, digit or _.');
       return false;
@@ -177,13 +214,19 @@ export function parseProblem(files: ProblemFiles): { problem: Problem | null; is
     const path = `starter/${name}`;
     known.add(path);
     if (!checkName(path, name)) continue;
-    if (/^(support|tests)\/|^bench\.cpp$/.test(name)) add(path, 'support/, tests/ and bench.cpp are reserved in the project. Use another name.');
-    else if (!CODE.test(name)) add(path, 'Only C++ files are allowed here (.h .hh .hpp .hxx .inl .ipp .tpp .cpp .cc .cxx).');
+    if (/^(support|tests)\/|^bench\.cpp$/.test(name)) add(path, python ? 'support/ and tests/ are reserved in the project. Use another name.' : 'support/, tests/ and bench.cpp are reserved in the project. Use another name.');
+    else if (!python && !CODE.test(name)) add(path, otherLanguage(name) || 'Only C++ files are allowed here (.h .hh .hpp .hxx .inl .ipp .tpp .cpp .cc .cxx).');
   }
   for (const name of Object.keys(support)) {
     const path = `support/${name}`;
     known.add(path);
-    if (checkName(path, name) && !HEADER.test(name)) add(path, 'Only header files are allowed here, because support files are not compiled on their own.');
+    if (!checkName(path, name)) continue;
+    if (python) {
+      // Both folders are searched for imports, so only one of the two would ever be found.
+      const module = (file: string): string => file.replace(/\.py$|\/.*/, '');
+      const twin = starterNames.find((s) => module(s) === module(name));
+      if (twin !== undefined) add(path, `The name "${module(name)}" is also used by starter/${twin}. Tests could import only one of them, so use another name.`);
+    } else if (!HEADER.test(name)) add(path, otherLanguage(name) || 'Only header files are allowed here, because support files are not compiled on their own.');
   }
 
   const readOnly = manifest.readOnly ?? [];
@@ -194,7 +237,7 @@ export function parseProblem(files: ProblemFiles): { problem: Problem | null; is
   const editable = starterNames.filter((name) => !readOnly.includes(name));
   if (starterNames.length > 0 && editable.length === 0) add('problem.json', 'Every starter file is read-only, so there is nothing to edit.');
   if (manifest.mode === 'single' && starterNames.length > 1)
-    add('starter/', `A problem with "mode": "single" has exactly one starter file, but there are ${starterNames.length}. Use "multi", or move helper headers to support/.`);
+    add('starter/', `A problem with "mode": "single" has exactly one starter file, but there are ${starterNames.length}. Use "multi", or move ${python ? 'helpers' : 'helper headers'} to support/.`);
 
   const stages = (manifest.stages ?? []).map(({ title }, i): Stage => {
     const folder = `stages/${stageFolder(i)}/`;
@@ -209,20 +252,24 @@ export function parseProblem(files: ProblemFiles): { problem: Problem | null; is
     const optional = (name: string): string | undefined => (own[name] === undefined ? undefined : required(name));
 
     const description = required('description.md');
-    const visibleTests = required('tests/visible.cpp');
-    const hiddenTests = optional('tests/hidden.cpp');
+    const visibleTests = required(`tests/visible.${extension}`);
+    const hiddenTests = optional(`tests/hidden.${extension}`);
     const names = new Map<string, string>();
-    for (const [name, code] of [['tests/visible.cpp', visibleTests], ['tests/hidden.cpp', hiddenTests]] as const) {
+    for (const [name, code] of [[`tests/visible.${extension}`, visibleTests], [`tests/hidden.${extension}`, hiddenTests]] as const) {
       if (!code?.trim()) continue;
-      const found = testNames(code);
-      if (found.length === 0) add(folder + name, 'There is no TEST(name) in this file.');
+      const found = testNames(code, language);
+      if (found.length === 0) add(folder + name, python ? 'There is no test in this file. A test is a function at the top level whose name starts with test_.' : 'There is no TEST(name) in this file.');
       for (const test of found) {
         if (names.has(test)) add(folder + name, `The test name "${test}" is already used in ${names.get(test)}. Names must be unique in a stage.`);
         names.set(test, name);
       }
+      for (const test of python ? findTests(code) : []) {
+        if (test.hasParameters) add(folder + name, `The test "${test.name}" has parameters. A test is called without arguments, so it cannot have any.`);
+        if (test.isAsync) add(folder + name, `The test "${test.name}" is async. A test must be a normal function.`);
+      }
     }
 
-    const bench = optional('bench.cpp');
+    const bench = python ? undefined : optional('bench.cpp');
     if (bench?.trim()) {
       const count = [...withoutComments(bench).matchAll(/\bBENCH\s*\(/g)].length;
       if (count !== 1) add(`${folder}bench.cpp`, `This file must contain exactly one BENCH("..."), but it has ${count}.`);
@@ -257,7 +304,7 @@ export function parseProblem(files: ProblemFiles): { problem: Problem | null; is
       ...(hiddenTests === undefined ? {} : { hiddenTests }), ...(bench === undefined ? {} : { bench }),
     };
   });
-  if (manifest.checks?.benchmark && stages.length > 0 && !stages.some((s) => s.bench !== undefined))
+  if (!python && manifest.checks?.benchmark && stages.length > 0 && !stages.some((s) => s.bench !== undefined))
     add('problem.json', '"checks.benchmark" is true, but no stage has a bench.cpp.');
 
   // Without a stage list, every stage file would look unexpected.
@@ -266,11 +313,13 @@ export function parseProblem(files: ProblemFiles): { problem: Problem | null; is
     if (known.has(path) || (path.startsWith('stages/') && !manifest.stages)) continue;
     const folder = /^stages\/([^/]+)\//.exec(path)?.[1];
     if (folder !== undefined && !stages.some((_, i) => stageFolder(i) === folder)) extraStages.add(folder);
+    else if (python && /^stages\/[^/]+\/bench\./.test(path)) add(path, 'Python problems have no benchmark. Remove this file.');
+    else if (otherLanguage(path)) add(path, otherLanguage(path));
     else add(path, 'Unexpected file. Check its name and folder, or remove it.');
   }
   for (const folder of extraStages)
     add(`stages/${folder}/`, `This folder does not match a stage in problem.json. It lists ${stages.length} ${stages.length === 1 ? 'stage' : 'stages'}, so the folders are 01${stages.length > 1 ? ` to ${stageFolder(stages.length - 1)}` : ''}.`);
 
   if (issues.length > 0) return { problem: null, issues };
-  return { problem: { manifest: { ...(manifest as Manifest), formatVersion: 1 }, starter, support, stages }, issues };
+  return { problem: { manifest: { ...(manifest as Manifest), formatVersion: 1, language }, starter, support, stages }, issues };
 }

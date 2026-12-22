@@ -1,8 +1,9 @@
 import { useId, useState } from 'react';
 import { Link } from 'wouter';
-import type { ProblemList, ProblemRow, ProblemStatus } from '../../../server/api-types.ts';
+import type { Language, ProblemList, ProblemRow, ProblemStatus } from '../../../server/api-types.ts';
 import { useApi } from '../api.ts';
 import { shortDate } from '../format.ts';
+import { LANGUAGE_NAMES, LanguageSwitch, PythonNotice, useLanguage } from '../language.tsx';
 import { Icon, Message, Page, type IconName, type Tone } from '../ui.tsx';
 
 const STATUS: Record<ProblemStatus, [IconName, Tone]> = {
@@ -79,10 +80,14 @@ function Group({ name, all, rows }: { name: string; all: ProblemRow[]; rows: Pro
 
 export function ProblemsPage() {
   const { data, error } = useApi<ProblemList>('/problems');
-  const [filters, setFilters] = useState(NO_FILTERS);
+  const language = useLanguage();
+  // Each language keeps its own filters.
+  const [allFilters, setAllFilters] = useState<Record<Language, typeof NO_FILTERS>>({ cpp: NO_FILTERS, python: NO_FILTERS });
+  const filters = allFilters[language];
+  const setFilters = (next: typeof NO_FILTERS): void => setAllFilters({ ...allFilters, [language]: next });
   const set = (change: Partial<typeof NO_FILTERS>): void => setFilters({ ...filters, ...change });
 
-  const all = data?.problems ?? [];
+  const all = (data?.problems ?? []).filter((p) => p.language === language);
   const categories = [...new Set(all.map((p) => p.category))].sort((a, b) => a.localeCompare(b, 'en'));
   const query = filters.query.trim().toLowerCase();
   const rows = all.filter((p) =>
@@ -97,7 +102,7 @@ export function ProblemsPage() {
   return (
     <Page
       section="problems" title="Problems"
-      note={data && <span className="label">{countText(all, rows.length)}</span>}
+      note={<><LanguageSwitch />{data && <span className="label">{countText(all, rows.length)}</span>}</>}
       actions={<Link className="button primary" href="/add">Add problem</Link>}
     >
       {all.length > 0 && (
@@ -126,6 +131,7 @@ export function ProblemsPage() {
         </div>
       )}
       <div className="scroll">
+        {language === 'python' && <PythonNotice />}
         {data?.errors.map((text) => <p key={text} className="notice error"><Icon name="warn" tone="error" />{text}</p>)}
         {error && <Message title="The problems could not be loaded"><p className="muted">{error}</p></Message>}
         {rows.length > 0 && (
@@ -138,7 +144,7 @@ export function ProblemsPage() {
           </Message>
         )}
         {data && all.length === 0 && (
-          <Message title="No problems yet" tall>
+          <Message title={`No ${LANGUAGE_NAMES[language]} problems yet`} tall>
             <p className="muted">Import a problem zip with its stages, tests and starter files. It appears here once you publish it.</p>
             <Link className="button primary" href="/add">Add problem</Link>
           </Message>

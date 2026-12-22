@@ -1,125 +1,32 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { availableParallelism, constants } from 'node:os';
-import { dirname, join, normalize } from 'node:path';
+// Builds and runs C++. Python has its own runner in python.ts.
+import { mkdir } from 'node:fs/promises';
+import { availableParallelism } from 'node:os';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { linkDiagnostic, parseDiagnostics } from './diagnostics.ts';
+import { Job, readResults } from './job.ts';
 import { runProcess, type ProcessResult } from './process.ts';
 import { mergeReports, parseSanitizerLog } from './sanitizers.ts';
-import { makeTempFolder, removeTempFolder } from './temp.ts';
 import { SANITIZE_FLAGS, readSanitizerLogs, sanitizerEnvironment, type Toolchain } from './toolchain.ts';
 import {
-  DEFAULT_LIMITS, type BenchResult, type CompileResult, type JobKind, type JobResult, type JobSpec,
-  type Limits, type ProgressEvent, type SanitizerName, type SanitizerResult, type TestFailure,
-  type TestResult,
+  DEFAULT_LIMITS, type BenchResult, type CompileResult, type CppResult, type JobKind, type JobSpec,
+  type Limits, type ProgressEvent, type SanitizerName, type SanitizerResult, type TestResult,
 } from './types.ts';
 
 const HEADERS = fileURLToPath(new URL('../../cpp', import.meta.url));
-export const VISIBLE_TESTS = 'tests/visible_tests.cpp';
-export const HIDDEN_TESTS = 'tests/hidden_tests.cpp';
 const BENCH = 'bench.cpp';
 const SOURCE = /\.(cpp|cc|cxx)$/;
 const SANITIZER_OUTPUT = 1024 * 1024;
 const WARNINGS = ['-Wall', '-Wextra'];
 
-type Line = Record<string, unknown> & { type: string };
+/** A C++ job: one or more builds of the project folder. */
+class CppJob extends Job<CppResult> {
+  protected readonly ownFolders = [HEADERS];
 
-/** Reads a results file. The last line may be incomplete after a crash. */
-async function readResults(path: string): Promise<Line[]> {
-  const text = await readFile(path, 'utf8').catch(() => '');
-  const lines: Line[] = [];
-  for (const line of text.split('\n')) {
-    try {
-      if (line) lines.push(JSON.parse(line) as Line);
-    } catch {
-      break;
-    }
-  }
-  return lines;
-}
-
-function safePath(path: string): string {
-  const clean = normalize(path);
-  if (!path || clean.startsWith('..') || clean.startsWith('/') || clean.includes('\0'))
-    throw new Error(`Unsafe path: ${path}`);
-  return clean;
-}
-
-function signalName(number: number): string {
-  const entry = Object.entries(constants.signals).find(([, value]) => value === number);
-  const name = entry?.[0] ?? `signal ${number}`;
-  const meaning: Record<string, string> = {
-    SIGSEGV: 'invalid memory access', SIGBUS: 'invalid memory access', SIGFPE: 'arithmetic error',
-    SIGILL: 'illegal instruction', SIGTRAP: 'trap', SIGABRT: 'aborted', SIGKILL: 'killed',
-  };
-  return meaning[name] ? `${name} (${meaning[name]})` : name;
-}
-
-function toFailure(line: Line): TestFailure {
-  const failure: TestFailure = {
-    file: String(line.file), line: Number(line.line), expression: String(line.expression),
-  };
-  if ('expected' in line) {
-    failure.expected = String(line.expected);
-    failure.actual = String(line.actual);
-  }
-  if ('columns' in line) {
-    failure.table = {
-      columns: (line.columns as string[][])[0] ?? [],
-      expected: line.expectedRows as string[][],
-      actual: line.actualRows as string[][],
-    };
-  }
-  return failure;
-}
-
-/** One job: a temporary project folder with one or more builds of it. */
-class Job {
-  private constructor(
-    private spec: JobSpec, private kind: JobKind, private toolchain: Toolchain,
-    private limits: Limits, private report: (event: ProgressEvent) => void,
-    private root: string, private temp: string,
-  ) {}
-
-  static async run(
-    spec: JobSpec, kind: JobKind, toolchain: Toolchain,
-    report: (event: ProgressEvent) => void, limits: Limits,
-  ): Promise<JobResult> {
-    // The real path, because sanitizers print real paths and /var is a link on macOS.
-    const temp = makeTempFolder('job');
-    try {
-      const job = new Job(spec, kind, toolchain, limits, report, join(temp, 'project'), temp);
-      await job.writeFiles();
-      return await job.execute();
-    } finally {
-      await removeTempFolder(temp);
-    }
-  }
-
-  private get hidden(): string | undefined {
-    return this.kind === 'submit' ? this.spec.hiddenTests : undefined;
-  }
-
-  private async writeFiles(): Promise<void> {
-    const all: [string, string][] = [
-      ...Object.entries(this.spec.files),
-      ...Object.entries(this.spec.support).map(([p, text]): [string, string] => [`support/${safePath(p)}`, text]),
-      [VISIBLE_TESTS, this.spec.visibleTests],
-    ];
-    if (this.hidden !== undefined) all.push([HIDDEN_TESTS, this.hidden]);
-    if (this.kind === 'submit' && this.spec.bench !== undefined) all.push([BENCH, this.spec.bench]);
-    for (const [path, text] of all) {
-      const target = join(this.root, safePath(path));
-      await mkdir(dirname(target), { recursive: true });
-      await writeFile(target, text);
-    }
-    // Tests start in an empty folder, away from the sources.
-    await mkdir(join(this.temp, 'cwd'));
-  }
-
-  /** Removes the temporary folder from text that is shown to the user. */
-  private clean(text: string): string {
-    return text.replaceAll(`${this.root}/`, '').replaceAll(`${this.temp}/`, '').replaceAll(`${HEADERS}/`, '')
-      .replace(/(^|[\s(])\.\/(?=\S+:\d)/gm, '$1');
+  constructor(
+    spec: JobSpec, kind: JobKind, private toolchain: Toolchain, limits: Limits, report: (event: ProgressEvent) => void, temp: string,
+  ) {
+    super(spec, kind, limits, report, temp);
   }
 
   private async build(name: string, flags: string[], sources: string[]): Promise<CompileResult & { program: string }> {
@@ -175,33 +82,16 @@ class Job {
   private testSources(): string[] {
     return [
       ...Object.keys(this.spec.files).filter((f) => SOURCE.test(f)),
-      VISIBLE_TESTS, ...(this.hidden !== undefined ? [HIDDEN_TESTS] : []),
+      this.testFiles.visible, ...(this.hidden !== undefined ? [this.testFiles.hidden] : []),
       join(HEADERS, 'test_main.cpp'),
     ];
   }
 
-  private emptyTest(name: string, file: string, line: number): TestResult {
-    return {
-      name, file, line, hidden: file === HIDDEN_TESTS, status: 'not_run', ms: null,
-      failures: [], message: '', stdout: '', stderr: '',
-    };
-  }
-
-  /** Lists the tests, or null if the program fails before main(). */
-  private async listTests(program: string): Promise<{ tests: TestResult[]; ok: boolean }> {
-    const path = join(this.temp, 'list.jsonl');
-    const run = await runProcess(program, ['--list', path], {
-      cwd: join(this.temp, 'cwd'), timeoutMs: this.limits.testMs, outputBytes: this.limits.outputBytes,
-    });
-    const lines = await readResults(path);
-    if (lines.at(-1)?.type === 'end') {
-      const tests = lines.filter((l) => l.type === 'test')
-        .map((l) => this.emptyTest(String(l.name), String(l.file), Number(l.line)));
-      return { tests, ok: true };
-    }
+  protected unlisted(run: ProcessResult): TestResult[] {
+    const { visible, hidden } = this.testFiles;
     // A global object can crash or hang before main(). Take the names from the source.
     const tests: TestResult[] = [];
-    for (const [file, text] of [[VISIBLE_TESTS, this.spec.visibleTests], [HIDDEN_TESTS, this.hidden]] as const) {
+    for (const [file, text] of [[visible, this.spec.visibleTests], [hidden, this.hidden]] as const) {
       text?.split('\n').forEach((line, i) => {
         const name = /^\s*TEST\((\w+)\)/.exec(line)?.[1];
         if (name) tests.push(this.emptyTest(name, file, i + 1));
@@ -212,52 +102,7 @@ class Job {
       test.message = run.timedOut ? 'The program hung before the first test' : 'The program stopped before the first test';
       test.stderr = this.clean(run.stderr);
     }
-    return { tests, ok: false };
-  }
-
-  private async runTest(program: string, listed: TestResult, index: number): Promise<TestResult> {
-    const path = join(this.temp, `test-${index}.jsonl`);
-    const run = await runProcess(program, ['--run', String(index), path], {
-      cwd: join(this.temp, 'cwd'), timeoutMs: this.limits.testMs, outputBytes: this.limits.outputBytes,
-    });
-    const lines = await readResults(path);
-    const find = (type: string): Line | undefined => lines.find((l) => l.type === type);
-    const failures = lines.filter((l) => l.type === 'failure').slice(0, 20).map(toFailure);
-    const end = find('end');
-    const exception = find('exception');
-    const recorded = find('signal');
-    const signal = recorded ? Number(recorded.signal) : run.signal ? constants.signals[run.signal] : 0;
-
-    let status: TestResult['status'] = 'passed';
-    let message = '';
-    if (run.timedOut) message = `Stopped after ${this.limits.testMs / 1000} s`;
-    else if (signal) message = `Crashed with ${signalName(signal)}`;
-    else if (exception) message = `Uncaught exception: ${String(exception.message)}`;
-    else if (!end) message = `The program exited early with code ${run.code}`;
-
-    if (failures.length > 0 || exception) status = 'failed';
-    else if (run.timedOut) status = 'timeout';
-    else if (signal || !end) status = 'crashed';
-    return {
-      ...listed, status, message, failures,
-      ms: end ? Number(end.ms) : null,
-      stdout: this.clean(run.stdout), stderr: this.clean(run.stderr),
-    };
-  }
-
-  private async runTests(program: string): Promise<TestResult[]> {
-    const listed = await this.listTests(program);
-    if (!listed.ok) return listed.tests;
-    const results: TestResult[] = [];
-    const deadline = performance.now() + this.limits.suiteMs;
-    const total = listed.tests.length;
-    for (const [i, test] of listed.tests.entries()) {
-      this.report({ step: 'tests', state: 'active', done: i, total });
-      results.push(performance.now() < deadline
-        ? await this.runTest(program, test, i)
-        : { ...test, message: 'Not run, because the earlier tests used all the time' });
-    }
-    return results;
+    return tests;
   }
 
   /** Runs the tests again in one sanitizer build. */
@@ -275,7 +120,7 @@ class Job {
       return all('incomplete', `The sanitizer build failed: ${build.diagnostics.find((d) => d.kind === 'error')?.message}`);
     }
 
-    const files = [...Object.keys(this.spec.files), VISIBLE_TESTS, HIDDEN_TESTS];
+    const files = [...Object.keys(this.spec.files), this.testFiles.visible, this.testFiles.hidden];
     const prefix = step === 'tsan' ? this.toolchain.tsanPrefix : [];
     const timeoutMs = this.limits.testMs * this.limits.sanitizerFactor;
     const deadline = performance.now() + this.limits.suiteMs * this.limits.sanitizerFactor;
@@ -355,7 +200,7 @@ class Job {
     };
   }
 
-  private async execute(): Promise<JobResult> {
+  protected async execute(): Promise<CppResult> {
     const start = performance.now();
     const { checks } = this.spec;
     const { sanitizers: available } = this.toolchain;
@@ -372,11 +217,11 @@ class Job {
     this.report({ step: 'compile', state: 'active' });
     const { program, ...compile } = await this.build('normal', ['-O1', ...WARNINGS], this.testSources());
     this.report({ step: 'compile', state: compile.ok ? 'done' : 'failed', note: `${compile.command}, ${(compile.ms / 1000).toFixed(1)} s` });
-    const finish = (tests: TestResult[], passed: boolean): JobResult =>
-      ({ kind: this.kind, passed, compile, tests, sanitizers, bench, ms: performance.now() - start });
+    const finish = (tests: TestResult[], passed: boolean): CppResult =>
+      ({ language: 'cpp', kind: this.kind, passed, compile, tests, sanitizers, bench, ms: performance.now() - start });
     if (!compile.ok) return finish([], false);
 
-    const tests = await this.runTests(program);
+    const tests = await this.runTests([program]);
     const testsPassed = tests.length > 0 && tests.every((t) => t.status === 'passed');
     this.report({ step: 'tests', state: testsPassed ? 'done' : 'failed', done: tests.length, total: tests.length });
     if (!submit) return finish(tests, testsPassed);
@@ -397,10 +242,10 @@ class Job {
   }
 }
 
-/** Builds and runs one job. Rejects only if the runner itself fails. */
+/** Builds and runs one C++ job. Rejects only if the runner itself fails. */
 export function runJob(
   spec: JobSpec, kind: JobKind, toolchain: Toolchain,
   report: (event: ProgressEvent) => void = () => {}, limits: Partial<Limits> = {},
-): Promise<JobResult> {
-  return Job.run(spec, kind, toolchain, report, { ...DEFAULT_LIMITS, ...limits });
+): Promise<CppResult> {
+  return Job.inTempFolder((temp) => new CppJob(spec, kind, toolchain, { ...DEFAULT_LIMITS, ...limits }, report, temp));
 }

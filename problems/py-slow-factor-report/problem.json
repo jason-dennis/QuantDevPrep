@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-slow-factor-report",
+  "title": "Slow Factor Report",
+  "category": "Refactor & Optimize",
+  "description": "You get a function that tests an idea for choosing shares. It is correct, but it uses loops over single rows, and for the complete history it runs for hours. In stage 1 you make it fast and readable without changing the result, and in stages 2 and 3 you add two more numbers that researchers always ask for.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "The same, but fast"
+    },
+    {
+      "title": "How much do we trade?"
+    },
+    {
+      "title": "Is there a connection at all?"
+    }
+  ]
+}

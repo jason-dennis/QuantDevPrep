@@ -8,6 +8,8 @@ import { loadBundled } from '../../server/problems/bundled.ts';
 import { parseProblem } from '../../server/problems/format.ts';
 import { ProblemStore } from '../../server/problems/store.ts';
 import { dummyFiles, dummyManifest } from '../dummy/problem.ts';
+import { pythonFiles, pythonManifest } from '../dummy/python-problem.ts';
+import { hasPackages } from '../python.ts';
 import { zipFiles } from '../dummy/zip-writer.ts';
 
 const folders: string[] = [];
@@ -83,10 +85,10 @@ test('an imported version is used instead of the bundled one', async () => {
 });
 
 /** Runs a command of package.json on its own problems folder. */
-function command(script: string, root: string, args: string[], answer = ''): Promise<{ code: number; output: string }> {
+function command(script: string, root: string, args: string[], answer = '', extra: NodeJS.ProcessEnv = {}): Promise<{ code: number; output: string }> {
   return new Promise((resolve) => {
     const child = execFile(process.execPath, ['--import', 'tsx', `server/problems/${script}`, ...args],
-      { env: { ...process.env, QDP_PROBLEMS_DIR: root } },
+      { env: { ...process.env, QDP_PROBLEMS_DIR: root, ...extra } },
       (error, stdout, stderr) => resolve({ code: error ? Number(error.code) : 0, output: stdout + stderr }));
     child.stdin!.end(answer);
   });
@@ -141,4 +143,27 @@ test('check-problems verifies all problems or the given ones', async () => {
   expect(all.output).toContain('3 checked, 1 passed, 2 failed: broken, incomplete');
   expect(one).toMatchObject({ code: 0, output: expect.stringContaining('1 checked, 1 passed, 0 failed') });
   expect(unknown).toMatchObject({ code: 2, output: expect.stringContaining('Not found') });
+});
+
+test('check-problems checks each language with its own tools', async () => {
+  const root = await temp();
+  await put(root, 'dummy-add', dummy());
+  await put(root, 'dummy-basket', pythonFiles());
+  const [noPython, noCompiler, both] = await Promise.all([
+    command('check-cli.ts', root, [], '', { QDP_PYTHON: '/nothing' }), command('check-cli.ts', root, [], '', { QDP_CXX: '/nothing' }),
+    command('check-cli.ts', root, []),
+  ]);
+  expect(noPython).toMatchObject({ code: 2, output: expect.stringMatching(/passed {2}dummy-add[\s\S]*NOT CHECKED {2}dummy-basket[\s\S]*1 checked, 1 passed, 0 failed/) });
+  expect(noCompiler.output).toContain('NOT CHECKED  dummy-add');
+  if (!hasPackages) return;
+  expect(noCompiler).toMatchObject({ code: 2, output: expect.stringMatching(/passed {2}dummy-basket/) });
+  expect(both).toMatchObject({ code: 0, output: expect.stringContaining('2 checked, 2 passed, 0 failed') });
+});
+
+test('add-problem never replaces a problem with one in another language', async () => {
+  const [root, zips] = [await temp(), await temp()];
+  await put(root, 'dummy-add', dummy());
+  await writeFile(join(zips, 'a.zip'), zipFiles({ ...pythonFiles(), 'problem.json': JSON.stringify({ ...pythonManifest(), id: 'dummy-add' }) }));
+  expect(await command('add-cli.ts', root, [join(zips, 'a.zip')], 'y\n')).toMatchObject({ code: 1, output: expect.stringContaining('is a C++ problem. A problem cannot change its language') });
+  expect((await loadBundled(root)).problems.get('dummy-add')!.manifest.language).toBe('cpp');
 });

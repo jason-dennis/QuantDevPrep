@@ -1,10 +1,11 @@
 import { useEffect, useRef } from 'react';
-import type { WorkspaceView } from '../../../server/api-types.ts';
+import type { Language, WorkspaceView } from '../../../server/api-types.ts';
 import { monaco } from './monaco.ts';
 
 type File = WorkspaceView['files'][number];
 
 interface EditorProps {
+  language: Language;
   files: File[];
   path: string;
   /** Lines with errors, by file. */
@@ -15,7 +16,7 @@ interface EditorProps {
 }
 
 /** One Monaco editor with a model per file, so every file keeps its own undo history. */
-export function Editor({ files, path, marks, target, onEdit }: EditorProps) {
+export function Editor({ language, files, path, marks, target, onEdit }: EditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<monaco.editor.IStandaloneCodeEditor>(null);
   const models = useRef(new Map<string, monaco.editor.ITextModel>());
@@ -54,12 +55,12 @@ export function Editor({ files, path, marks, target, onEdit }: EditorProps) {
         if (file.readOnly && known.getValue() !== file.content) known.setValue(file.content);
         continue;
       }
-      const model = monaco.editor.createModel(file.content, 'cpp');
+      const model = monaco.editor.createModel(file.content, language);
       model.updateOptions({ tabSize: 4, insertSpaces: true });
       if (!file.readOnly) model.onDidChangeContent(() => edit.current(file.path, model.getValue()));
       models.current.set(file.path, model);
     }
-  }, [files]);
+  }, [files, language]);
 
   const readOnly = files.find((f) => f.path === path)?.readOnly ?? true;
   useEffect(() => {

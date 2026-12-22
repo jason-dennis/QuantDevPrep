@@ -1,6 +1,6 @@
 // The shapes of the HTTP API, shared with the web app.
 import type { Manifest } from './problems/format.ts';
-import type { BenchResult, SanitizerName, SanitizerResult, SanitizerStatus, TestStatus } from './runner/types.ts';
+import type { BenchResult, Language, SanitizerName, SanitizerResult, SanitizerStatus, TestStatus } from './runner/types.ts';
 import type { RunDiagnostic } from './workspace/view.ts';
 
 export type { ImportState } from './problems/import.ts';
@@ -8,17 +8,20 @@ export type { RunDiagnostic, RunFailure, RunTest } from './workspace/view.ts';
 export type {
   BenchBest, Diagram, DiagramClass, DiagramLine, FinishedRun, Notes, RunState, WorkspaceView,
 } from './workspace/workspace.ts';
-export type { JobKind, ProgressEvent, SanitizerName, SanitizerResult, StepName, TestStatus } from './runner/types.ts';
+export type { JobKind, Language, ProgressEvent, SanitizerName, SanitizerResult, StepName, TestStatus } from './runner/types.ts';
 
 export type CompilerStatus =
   | { state: 'searching' }
   | { state: 'missing'; message: string }
   | { state: 'found'; version: string; sanitizers: Record<SanitizerName, boolean> };
 
+export type PythonStatus = { state: 'missing'; message: string } | { state: 'found'; version: string };
+
 export type ProblemStatus = 'Not started' | 'In progress' | 'Solved' | 'Draft';
 
 export interface ProblemRow {
   id: string;
+  language: Language;
   title: string;
   category: string;
   difficulty: Manifest['difficulty'];
@@ -60,22 +63,24 @@ export interface DraftReview {
   replacesPublished: boolean;
 }
 
-export type SubmissionResult = 'Passed' | 'Tests failed' | 'Sanitizer error' | 'Compile error';
+export type SubmissionResult = 'Passed' | 'Tests failed' | 'Sanitizer error' | 'Compile error' | 'Syntax error';
 
 export interface SubmissionRow {
   id: number;
   problemId: string;
+  language: Language;
   /** The title of the problem at that time. */
   title: string;
   stage: number;
   /** ISO time. */
   date: string;
   result: SubmissionResult;
-  /** false after a compile error: no test ran. */
+  /** false after a compile or syntax error: no test ran. */
   built: boolean;
   passed: number;
   total: number;
-  sanitizers: Record<SanitizerName, { status: SanitizerStatus; errors: number }>;
+  /** null for Python. */
+  sanitizers: Record<SanitizerName, { status: SanitizerStatus; errors: number }> | null;
   p50Ns: number | null;
   p99Ns: number | null;
 }
@@ -84,8 +89,9 @@ export interface SubmissionDetail extends SubmissionRow {
   files: CodeFile[];
   errors: RunDiagnostic[];
   failedTests: { name: string; status: TestStatus }[];
-  reports: Record<SanitizerName, SanitizerResult>;
-  bench: BenchResult;
+  /** Both are null for Python. */
+  reports: Record<SanitizerName, SanitizerResult> | null;
+  bench: BenchResult | null;
 }
 
 export interface ActivityRow {
@@ -96,6 +102,7 @@ export interface ActivityRow {
   stage: number | null;
 }
 
+/** One language. The other one has a dashboard of its own. */
 export interface Dashboard {
   /** The problem to continue with. */
   next: { id: string; title: string; stage: number; stages: number; stageTitle: string; last: SubmissionRow | null } | null;

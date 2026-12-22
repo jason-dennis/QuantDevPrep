@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-stop-or-roll",
+  "title": "Stop or Roll",
+  "category": "Simulation",
+  "description": "Find the best way to play dice games, and what they are worth. Trading firms love these games in interviews, because the question behind them is always the same: take what you have, or risk it for something better? In stage 1 you calculate the value of a game, in stage 2 every roll costs money and you say when to stop, and in stage 3 one bad roll destroys everything. You calculate exact results, not simulations. Only the last function checks them with a simulation.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "What is it worth?"
+    },
+    {
+      "title": "Every roll has a price"
+    },
+    {
+      "title": "One bad roll"
+    }
+  ]
+}

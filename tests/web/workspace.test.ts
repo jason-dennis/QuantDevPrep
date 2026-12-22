@@ -120,7 +120,7 @@ describePages('workspace', () => {
     await see('1 added, 0 removed since #1');
     await page.getByRole('link', { name: 'Dashboard' }).click();
     await see('of 1 problem solved');
-    await see('No problem is in progress.');
+    await see('No C++ problem is in progress.');
     await see('Solved Dummy Add');
   });
 

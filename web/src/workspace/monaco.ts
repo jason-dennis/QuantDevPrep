@@ -1,4 +1,4 @@
-// Monaco with only what a C++ file needs, bundled so that it works offline.
+// Monaco with only what C++ and Python files need, bundled so that it works offline.
 import 'monaco-editor/features/bracketMatching/register.js';
 import 'monaco-editor/features/caretOperations/register.js';
 import 'monaco-editor/features/clipboard/register.js';
@@ -21,6 +21,7 @@ import 'monaco-editor/features/wordPartOperations/register.js';
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker';
 import { conf, language } from 'monaco-editor/languages/definitions/cpp/cpp.js';
+import { conf as pythonConf, language as python } from 'monaco-editor/languages/definitions/python/python.js';
 import { getTheme, onThemeChange } from '../theme.ts';
 
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
@@ -52,6 +53,33 @@ monaco.languages.setMonarchTokensProvider('cpp', {
       [/(\s*)(<[^<>]*>)/, ['', { token: 'delimiter', next: '@pop' }]],
       [/(\s*)("[^"]*")/, ['', { token: 'string', next: '@pop' }]],
       [/$/, { token: '', next: '@pop' }],
+    ],
+  },
+});
+
+monaco.languages.register({ id: 'python' });
+monaco.languages.setLanguageConfiguration('python', pythonConf);
+monaco.languages.setMonarchTokensProvider('python', {
+  ...python,
+  // Monaco's own list also has the names of built-in functions, and words of Python 2.
+  keywords: `False None True and as assert async await break case class continue def del elif else except finally for from global if
+    import in is lambda match nonlocal not or pass raise return self try while with yield`.split(/\s+/),
+  builtinTypes: 'bool bytearray bytes complex dict float frozenset int list object set str tuple type'.split(' '),
+  tokenizer: {
+    ...python.tokenizer,
+    root: [
+      { include: '@whitespace' },
+      // A comment can also stand after code, and a string can have a prefix.
+      [/#.*$/, 'comment'],
+      [/[rRbBuU]{1,2}(?=['"])/, 'string'],
+      { include: '@numbers' },
+      { include: '@strings' },
+      [/[,:;]/, 'delimiter'],
+      [/[{}\[\]()]/, '@brackets'],
+      [/@[a-zA-Z_][\w.]*/, 'function'],
+      [/[A-Z]\w*/, { cases: { '@keywords': 'keyword', '@default': 'type' } }],
+      [/[a-z_]\w*(?=\s*\()/, { cases: { '@keywords': 'keyword', '@builtinTypes': 'type', '@default': 'function' } }],
+      [/[a-z_]\w*/, { cases: { '@keywords': 'keyword', '@builtinTypes': 'type', '@default': 'identifier' } }],
     ],
   },
 });

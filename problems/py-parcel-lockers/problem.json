@@ -1,0 +1,31 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-parcel-lockers",
+  "title": "Parcel Lockers",
+  "category": "OA Practice",
+  "description": "Write the software of a parcel station, a wall of lockers where people pick up their parcels. This is the typical style of an online assessment: one class, only the standard library, and every stage adds new requirements to the code that you already have. In stage 1 you store and collect parcels, in stage 2 you answer questions about the past, in stage 3 parcels go back after some time, and in stage 4 parcels wait for a free locker. Try to finish all four stages in 90 minutes.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Store and collect"
+    },
+    {
+      "title": "The most used lockers"
+    },
+    {
+      "title": "Too late"
+    },
+    {
+      "title": "Please wait"
+    }
+  ]
+}

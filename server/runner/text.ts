@@ -7,7 +7,7 @@ export function formatResult(result: JobResult): string {
   const out: string[] = [];
   const log = (line: string): void => { out.push(line); };
   const { compile, tests, sanitizers, bench } = result;
-  log(`Compile: ${compile.ok ? 'ok' : 'FAILED'} (${compile.command})`);
+  log(`${result.language === 'python' ? 'Syntax check' : 'Compile'}: ${compile.ok ? 'ok' : 'FAILED'} (${compile.command})`);
   for (const d of compile.diagnostics) {
     log(`  ${d.kind} ${d.file ? `${d.file}:${d.line}:${d.column} ` : ''}${d.message}`);
     if (d.detail) log(indent(d.detail));
@@ -25,7 +25,7 @@ export function formatResult(result: JobResult): string {
       }
     }
   }
-  if (result.kind === 'submit') {
+  if (result.kind === 'submit' && sanitizers && bench) {
     log('\nSanitizers:');
     for (const [name, s] of Object.entries(sanitizers)) {
       log(`  ${name.padEnd(6)} ${s.status}${s.message ? `: ${s.message}` : ''}`);

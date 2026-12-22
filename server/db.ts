@@ -1,6 +1,7 @@
 import { mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 import Database from 'better-sqlite3';
+import type { Language } from './runner/types.ts';
 
 /**
  * Problems live in folders, so nothing here points at them with a foreign key.
@@ -61,6 +62,10 @@ const MIGRATIONS = [`
     problem_title TEXT NOT NULL,
     stage         INTEGER
   );
+`, `
+  -- Everything before this was C++.
+  ALTER TABLE submissions ADD COLUMN language TEXT NOT NULL DEFAULT 'cpp' CHECK (language IN ('cpp', 'python'));
+  ALTER TABLE activity ADD COLUMN language TEXT NOT NULL DEFAULT 'cpp' CHECK (language IN ('cpp', 'python'));
 `];
 
 export type Db = Database.Database;
@@ -82,8 +87,8 @@ export function openDatabase(dataDir: string): Db {
 }
 
 export function addActivity(
-  db: Db, kind: 'draft' | 'stage_passed' | 'solved', problemId: string, title: string, stage: number | null = null,
+  db: Db, language: Language, kind: 'draft' | 'stage_passed' | 'solved', problemId: string, title: string, stage: number | null = null,
 ): void {
-  db.prepare('INSERT INTO activity (created_at, kind, problem_id, problem_title, stage) VALUES (?, ?, ?, ?, ?)')
-    .run(new Date().toISOString(), kind, problemId, title, stage);
+  db.prepare('INSERT INTO activity (created_at, language, kind, problem_id, problem_title, stage) VALUES (?, ?, ?, ?, ?, ?)')
+    .run(new Date().toISOString(), language, kind, problemId, title, stage);
 }

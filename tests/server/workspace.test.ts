@@ -6,7 +6,10 @@ import type { JobResult } from '../../server/runner/types.ts';
 import { toView } from '../../server/workspace/view.ts';
 import { dummyFiles, dummyManifest } from '../dummy/problem.ts';
 import { zipFiles } from '../dummy/zip-writer.ts';
+import { pythonFiles } from '../dummy/python-problem.ts';
 import { testServer } from '../helpers.ts';
+
+import { findPython, python } from '../python.ts';
 
 let toolchain: Promise<ToolchainResult>;
 let server: Awaited<ReturnType<typeof testServer>>;
@@ -98,7 +101,7 @@ describe('nothing is sent early', () => {
 
     const hidden = 'tests/hidden_tests.cpp';
     const shown = toView({
-      passed: false, kind: 'submit', ms: 1, bench: { status: 'not_run', message: '' }, tests: [],
+      language: 'cpp', passed: false, kind: 'submit', ms: 1, bench: { status: 'not_run', message: '' }, tests: [],
       compile: {
         ok: false, timedOut: false, command: 'c++', output: 'SECRET', ms: 1,
         diagnostics: [{ kind: 'error', file: 'src/a.h', line: 1, column: 1, message: 'bad', detail: `  1 | mine\n${hidden}:4:2: note: here\n  4 | SECRET\n    | ^~\nsrc/a.h:9: note: also\n  9 | more` },
@@ -112,7 +115,7 @@ describe('nothing is sent early', () => {
     expect(shown.compile.diagnostics[0]!.detail).toBe('  1 | mine\nsrc/a.h:9: note: also\n  9 | more');
     expect(shown.compile.diagnostics[1]).toEqual({ kind: 'error', file: '', line: 0, column: 0, message: 'In the hidden tests: no add()', detail: '' });
     expect(JSON.stringify(shown)).not.toMatch(/SECRET|hidden_tests/);
-    expect(shown.sanitizers.asan.reports[0]).toMatchObject({ file: '', line: 0 });
+    expect(shown.sanitizers!.asan.reports[0]).toMatchObject({ file: '', line: 0 });
   });
 });
 
@@ -184,7 +187,7 @@ describe('runs', () => {
     expect(first).toMatchObject({ passed: true, submission: 3, stage: 2, previousBest: null, bench: { status: 'ok' } });
     expect(await view()).toMatchObject({ stage: 2, stagesPassed: 2, best: { submission: 3 } });
     expect((await request('GET', '/api/problems')).json<ProblemList>().problems[0]).toMatchObject({ status: 'Solved', stagesPassed: 2 });
-    expect(await run('submit')).toMatchObject({ passed: true, submission: 4, previousBest: { submission: 3, p50Ns: first.bench.metrics!.p50Ns } });
+    expect(await run('submit')).toMatchObject({ passed: true, submission: 4, previousBest: { submission: 3, p50Ns: first.bench!.metrics!.p50Ns } });
     expect(server.db.prepare("SELECT kind, stage FROM activity WHERE kind <> 'draft'").all()).toEqual([{ kind: 'stage_passed', stage: 1 }, { kind: 'solved', stage: 2 }]);
 
     // Another benchmark cannot be compared, and a new version keeps the history.
@@ -229,4 +232,56 @@ test('work on a bundled problem is kept by its id, also when an import takes its
   expect((await publish({ title: 'Mine' })).status).toBe(200);
   expect(await view()).toMatchObject({ title: 'Mine', stagesPassed: 1, notes: { text: 'My note' } });
   expect((await request('GET', '/api/problems')).json<ProblemList>().problems).toMatchObject([{ title: 'Mine', stagesPassed: 1, status: 'In progress' }]);
+});
+
+describe('Python problems', () => {
+  const PY = '/api/problems/dummy-basket';
+  const basket = (stage: number) => ({ 'basket.py': pythonFiles()[`stages/0${stage}/solution/basket.py`]! });
+  const runOn = async (kind: JobKind, files: Record<string, string>) => {
+    const { id } = (await request('POST', `${PY}/runs`, { kind, files })).json<{ id: string }>();
+    const text = await events(id);
+    return { text, state: lastState(text) };
+  };
+  const missing = () => Promise.resolve({ ok: false as const, message: 'Run npm run setup-python' });
+  const restart = async (compiler: Promise<ToolchainResult>, find: typeof findPython | typeof missing) => {
+    await server.close();
+    server = await testServer(compiler, undefined, find);
+    await publish();
+    await server.addPythonDraft();
+    await server.store.publish('dummy-basket');
+  };
+
+  test.skipIf(!python)('run without a C++ compiler, and only C++ problems miss it', async () => {
+    await restart(Promise.resolve({ ok: false, message: 'No C++ compiler' }), findPython);
+    expect((await request('GET', PY)).json<WorkspaceView>()).toMatchObject({
+      language: 'python', hasBench: false, totalTests: 3, visibleTests: ['test_counts_fruit', 'test_empty'],
+      files: [{ path: 'basket.py', readOnly: false }, { path: 'fruit.py', readOnly: true }, { path: 'tests/visible_tests.py', readOnly: true }],
+    });
+    expect((await request('PUT', `${PY}/code`, { files: { 'tests/visible_tests.py': '' } })).status).toBe(403);
+
+    const failed = await runOn('submit', {});
+    expect(failed.state).toMatchObject({ result: { passed: false, tests: [
+      { name: 'test_counts_fruit', source: 'print("counting")\ncheck_eq(count(NAMES), 2)', output: 'counting', failures: [{ line: 8, expected: '2', actual: '0' }] },
+      { name: 'test_empty', status: 'passed' },
+      { name: 'test_secret_stones', source: '', output: '', failures: [{ line: 0, expression: '', expected: '1', actual: '0' }] },
+    ] } });
+    expect(failed.text).not.toContain('["stone", "pear"]');
+    expect(failed.text).not.toMatch(/sanitizers|bench|asan|hidden_tests/);
+    expect((await runOn('submit', { 'basket.py': 'def count(' })).state).toMatchObject({ result: { compile: { ok: false } } });
+    expect((await runOn('submit', basket(1))).state).toMatchObject({ result: { passed: true, submission: 3 } });
+    expect((await runOn('submit', basket(2))).state).toMatchObject({ result: { passed: true } });
+
+    const rows = (await request('GET', '/api/submissions')).json<{ language: string; result: string; total: number; sanitizers: null }[]>();
+    expect(rows.map((r) => [r.language, r.result, r.total, r.sanitizers])).toEqual([
+      ['python', 'Passed', 1, null], ['python', 'Passed', 3, null], ['python', 'Syntax error', 3, null], ['python', 'Tests failed', 3, null],
+    ]);
+    expect(lastState(await events(await start('run')))).toMatchObject({ step: 'error', message: 'No C++ compiler' });
+  });
+
+  test('without Python they say what to do, and C++ works as before', async () => {
+    await restart(toolchain, missing);
+    expect((await request('GET', '/api/python')).json()).toEqual({ state: 'missing', message: 'Run npm run setup-python' });
+    expect((await runOn('run', {})).state).toMatchObject({ step: 'error', message: 'Run npm run setup-python' });
+    expect(await run('run', solution(1))).toMatchObject({ passed: true });
+  });
 });

@@ -3,6 +3,7 @@ import { Link, useLocation } from 'wouter';
 import type { CodeFile, DraftReview, ReviewStage } from '../../../server/api-types.ts';
 import { api, useApi } from '../api.ts';
 import { count } from '../format.ts';
+import { LANGUAGE_NAMES } from '../language.tsx';
 import { Inline, Markdown } from '../markdown.tsx';
 import { Icon, Message, Page, SANITIZER_LABELS, Tabs } from '../ui.tsx';
 
@@ -36,9 +37,10 @@ function Overview({ draft }: { draft: DraftReview }) {
       <Field label="Title"><div className="value large">{m.title}</div></Field>
       {m.description && <Field label="Introduction"><div className="markdown boxed"><Markdown source={m.description} /></div></Field>}
       <Field label="Category"><div className="value">{m.category}</div></Field>
+      <Field label="Language"><Choice options={Object.values(LANGUAGE_NAMES)} value={LANGUAGE_NAMES[m.language]} /></Field>
       <Field label="Difficulty"><Choice options={['Easy', 'Medium', 'Hard']} value={m.difficulty} /></Field>
       <Field label="Files"><Choice options={['Single file', 'Multi-file']} value={m.mode === 'single' ? 'Single file' : 'Multi-file'} /></Field>
-      <div className="checks">
+      {m.language === 'cpp' && <div className="checks">
         <span className="label">Checks to run</span>
         {checks.map(([name, text, on]) => (
           <div key={name} className="check">
@@ -46,7 +48,7 @@ function Overview({ draft }: { draft: DraftReview }) {
             <span className={`check-name ${on ? '' : 'muted'}`}>{name}</span><span className="muted">{on ? text : 'Off'}</span>
           </div>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }
@@ -88,7 +90,7 @@ function StagesTab({ stages, selected, onSelect }: { stages: ReviewStage[]; sele
 function FilesTab({ draft }: { draft: DraftReview }) {
   const groups = [
     { label: '', files: draft.starter.map((f) => ({ ...f, note: f.readOnly ? 'Read-only' : 'Editable' })) },
-    { label: 'Support files', files: draft.support.map((f) => ({ ...f, path: `support/${f.path}`, note: 'For tests and benchmarks' })) },
+    { label: 'Support files', files: draft.support.map((f) => ({ ...f, path: `support/${f.path}`, note: draft.manifest.language === 'python' ? 'For tests' : 'For tests and benchmarks' })) },
   ].filter((g) => g.files.length > 0);
   const all = groups.flatMap((g) => g.files);
   const [path, setPath] = useState(all[0]!.path);

@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-trades-and-quotes",
+  "title": "Trades and Quotes",
+  "category": "Time Series",
+  "description": "Find out how much our trades really cost. There are two tables: our trades, and the quotes of the exchange, which are the best prices for buying and selling at every moment. In stage 1 you find the quote that was valid when each trade happened, in stage 2 you ignore quotes that are too old or broken, and in stage 3 you calculate the costs for every symbol.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "The right quote"
+    },
+    {
+      "title": "Old and broken quotes"
+    },
+    {
+      "title": "What did it cost?"
+    }
+  ]
+}

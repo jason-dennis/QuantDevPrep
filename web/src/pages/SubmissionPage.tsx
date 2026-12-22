@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'wouter';
-import type { CodeFile, SanitizerName, SubmissionDetail, SubmissionRow } from '../../../server/api-types.ts';
+import type { CodeFile, Language, SanitizerName, SubmissionDetail, SubmissionRow } from '../../../server/api-types.ts';
 import { useApi } from '../api.ts';
 import { diffLines, foldUnchanged, toLines, type DiffLine } from '../diff.ts';
 import { count, dateTime, latency, throughput } from '../format.ts';
+import { LANGUAGE_NAMES } from '../language.tsx';
 import { ResultStatus, testCount } from '../submissions.tsx';
 import { Icon, Message, Page, SANITIZER_LABELS, Tabs } from '../ui.tsx';
 import { useColoredLines } from '../workspace/ColoredCode.tsx';
@@ -14,12 +15,12 @@ type Tab = 'code' | 'diff';
 const contentOf = (files: CodeFile[], path: string): string => files.find((f) => f.path === path)?.content ?? '';
 
 /** Code with line numbers: a whole file, or what changed since `before`. */
-function CodeLines({ text, before }: { text: string; before?: string }) {
+function CodeLines({ text, before, language }: { text: string; before?: string; language: Language }) {
   const [old, now] = useMemo(() => [toLines(before ?? ''), toLines(text)], [before, text]);
   const rows = useMemo(() => (before === undefined
     ? now.map((_, i): DiffLine => ({ sign: '', before: null, after: i + 1 })) : foldUnchanged(diffLines(old, now))), [before, old, now]);
-  const oldColors = useColoredLines(old.join('\n'));
-  const colors = useColoredLines(now.join('\n'));
+  const oldColors = useColoredLines(old.join('\n'), language);
+  const colors = useColoredLines(now.join('\n'), language);
   return (
     <div className="code-lines" tabIndex={0}>
       <div>
@@ -53,13 +54,13 @@ function FileBar({ paths, path, onPick, info }: { paths: string[]; path: string;
 
 /** The file to show first is the one that was most likely edited. */
 const pick = (paths: string[], wanted: string): string =>
-  paths.includes(wanted) ? wanted : paths.find((p) => p.endsWith('.cpp')) ?? paths[0] ?? '';
+  paths.includes(wanted) ? wanted : paths.find((p) => /\.(cpp|py)$/.test(p)) ?? paths[0] ?? '';
 
-function SubmittedCode({ files, wanted, onPick }: { files: CodeFile[]; wanted: string; onPick: (path: string) => void }) {
+function SubmittedCode({ files, language, wanted, onPick }: { files: CodeFile[]; language: Language; wanted: string; onPick: (path: string) => void }) {
   const paths = files.map((f) => f.path);
   const path = pick(paths, wanted);
   const text = contentOf(files, path);
-  return <><FileBar paths={paths} path={path} onPick={onPick} info={count(toLines(text).length, 'line')} /><CodeLines text={text} /></>;
+  return <><FileBar paths={paths} path={path} onPick={onPick} info={count(toLines(text).length, 'line')} /><CodeLines text={text} language={language} /></>;
 }
 
 function Diff({ files, since, wanted, onPick }: { files: CodeFile[]; since: SubmissionRow; wanted: string; onPick: (path: string) => void }) {
@@ -77,7 +78,7 @@ function Diff({ files, since, wanted, onPick }: { files: CodeFile[]; since: Subm
   return (
     <>
       <FileBar paths={paths} path={path} onPick={onPick} info={`${number('+')} added, ${number('-')} removed since #${since.id}`} />
-      <CodeLines key={path} text={now} before={before} />
+      <CodeLines key={path} text={now} before={before} language={since.language} />
     </>
   );
 }
@@ -87,7 +88,7 @@ function Fact({ name, value }: { name: string; value: string }) {
 }
 
 function ResultsPanel({ data }: { data: SubmissionDetail }) {
-  const { metrics, status, message } = data.bench;
+  const { reports, bench } = data;
   return (
     <aside aria-label="Results" className="submission-results">
       <h2>Results</h2>
@@ -101,9 +102,9 @@ function ResultsPanel({ data }: { data: SubmissionDetail }) {
         const [label, icon, tone] = TEST_STATUS[t.status];
         return <div key={t.name} className="failed-test"><Icon name={icon} size={13} tone={tone} /><span className={tone}>{label}</span><span>{t.name}</span></div>;
       })}
-      <h2>Sanitizers</h2>
-      {(Object.keys(SANITIZER_LABELS) as SanitizerName[]).map((name) => {
-        const s = data.reports[name];
+      {reports && <h2>Sanitizers</h2>}
+      {reports && (Object.keys(SANITIZER_LABELS) as SanitizerName[]).map((name) => {
+        const s = reports[name];
         const [label, icon, tone] = sanitizerStatus(s);
         const titles = [...new Set(s.reports.map((r) => r.title))].join(', ');
         return (
@@ -112,6 +113,14 @@ function ResultsPanel({ data }: { data: SubmissionDetail }) {
           </div>
         );
       })}
+      {bench && <BenchmarkFacts data={data} bench={bench} />}
+    </aside>
+  );
+}
+
+function BenchmarkFacts({ data, bench: { metrics, status, message } }: { data: SubmissionDetail; bench: NonNullable<SubmissionDetail['bench']> }) {
+  return (
+    <>
       <h2>Benchmark</h2>
       {metrics ? (
         <>
@@ -124,7 +133,7 @@ function ResultsPanel({ data }: { data: SubmissionDetail }) {
             : data.built && data.passed === data.total ? 'Not run. The benchmark needs clean sanitizers.' : 'Not run. The benchmark needs every test to pass.'}
         </p>
       )}
-    </aside>
+    </>
   );
 }
 
@@ -145,7 +154,7 @@ export default function SubmissionPage({ id, all }: { id: string; all: Submissio
   return (
     <Page
       section="submissions" title={`Submission #${id}`} before={back}
-      note={<span className="muted">{current.title}, stage {current.stage}, {dateTime(current.date)}</span>}
+      note={<span className="muted">{current.title}, {LANGUAGE_NAMES[current.language]}, stage {current.stage}, {dateTime(current.date)}</span>}
       actions={<span className="mono"><ResultStatus row={current} size={16} /></span>}
     >
       <div className="columns">
@@ -190,7 +199,7 @@ function Submission({ current, others, tab, onTab, file, onFile }: {
           )}
         </div>
         {error && <div className="result-text error">{error}</div>}
-        {data && tab === 'code' && <SubmittedCode files={data.files} wanted={file} onPick={onFile} />}
+        {data && tab === 'code' && <SubmittedCode files={data.files} language={current.language} wanted={file} onPick={onFile} />}
         {data && tab === 'diff' && (since
           ? <Diff key={since.id} files={data.files} since={since} wanted={file} onPick={onFile} />
           : <div className="result-text">This is the only submission of this problem, so there is nothing to compare it with.</div>)}

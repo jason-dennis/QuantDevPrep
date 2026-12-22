@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
 import { Link } from 'wouter';
-import type { ActivityRow, Dashboard, SubmissionRow } from '../../../server/api-types.ts';
+import type { ActivityRow, Dashboard, Language, SubmissionRow } from '../../../server/api-types.ts';
 import { useApi } from '../api.ts';
 import { dateTime, shortDate } from '../format.ts';
+import { LANGUAGE_NAMES, LanguageSwitch, useLanguage } from '../language.tsx';
 import { ResultStatus, testCount } from '../submissions.tsx';
 import { Message, Page } from '../ui.tsx';
 
@@ -13,16 +14,16 @@ function Card({ title, children }: { title: string; children: ReactNode }) {
 function lastSubmission(last: SubmissionRow | null): string {
   if (!last) return 'No submissions yet';
   const tests = `${last.passed} of ${last.total} tests passed`;
-  const result = last.result === 'Compile error' ? 'compile error'
+  const result = !last.built ? last.result.toLowerCase()
     : last.result === 'Sanitizer error' ? `sanitizer error, ${tests}` : tests;
   return `Last submission ${dateTime(last.date)}, ${result}`;
 }
 
-function Continue({ data: { next, submissions } }: { data: Dashboard }) {
+function Continue({ data: { next, submissions }, language }: { data: Dashboard; language: Language }) {
   if (!next) {
     return (
       <div className="card-empty">
-        <p>{submissions.length > 0 ? 'No problem is in progress.' : 'You have not started a problem yet.'} Pick one from the list and it will show up here.</p>
+        <p>{submissions.length > 0 ? `No ${LANGUAGE_NAMES[language]} problem is in progress.` : `You have not started a ${LANGUAGE_NAMES[language]} problem yet.`} Pick one from the list and it will show up here.</p>
         <Link className="button primary" href="/problems">Choose a problem</Link>
       </div>
     );
@@ -103,32 +104,40 @@ function activityText({ kind, title, stage }: ActivityRow): string {
 }
 
 export function DashboardPage() {
-  const { data, error } = useApi<Dashboard>('/dashboard');
+  const language = useLanguage();
   return (
-    <Page section="dashboard" title="Dashboard">
-      <div className="scroll dashboard">
-        {error && <Message title="The dashboard could not be loaded"><p className="muted">{error}</p></Message>}
-        {data && (
-          <div className="dashboard-grid">
-            <div>
-              <Card title="Continue"><Continue data={data} /></Card>
-              <Card title="Recent submissions"><Submissions rows={data.submissions} /></Card>
-            </div>
-            <div>
-              <Card title="Progress"><Progress categories={data.categories} /></Card>
-              <Card title="Recent activity">
-                {data.activity.length === 0
-                  ? <p className="card-empty muted">Passed stages and solved problems will be listed here.</p>
-                  : (
-                    <div className="activity">
-                      {data.activity.map((a) => <div key={a.id}><span>{shortDate(a.date)}</span><span>{activityText(a)}</span></div>)}
-                    </div>
-                  )}
-              </Card>
-            </div>
-          </div>
-        )}
-      </div>
+    <Page section="dashboard" title="Dashboard" note={<LanguageSwitch />}>
+      {/* A new one for each language, so numbers of the other one are never shown. */}
+      <Content key={language} language={language} />
     </Page>
+  );
+}
+
+function Content({ language }: { language: Language }) {
+  const { data, error } = useApi<Dashboard>(`/dashboard?language=${language}`);
+  return (
+    <div className="scroll dashboard">
+      {error && <Message title="The dashboard could not be loaded"><p className="muted">{error}</p></Message>}
+      {data && (
+        <div className="dashboard-grid">
+          <div>
+            <Card title="Continue"><Continue data={data} language={language} /></Card>
+            <Card title="Recent submissions"><Submissions rows={data.submissions} /></Card>
+          </div>
+          <div>
+            <Card title="Progress"><Progress categories={data.categories} /></Card>
+            <Card title="Recent activity">
+              {data.activity.length === 0
+                ? <p className="card-empty muted">Passed stages and solved problems will be listed here.</p>
+                : (
+                  <div className="activity">
+                    {data.activity.map((a) => <div key={a.id}><span>{shortDate(a.date)}</span><span>{activityText(a)}</span></div>)}
+                  </div>
+                )}
+            </Card>
+          </div>
+        </div>
+      )}
+    </div>
   );
 }

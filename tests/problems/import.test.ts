@@ -3,11 +3,15 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { openDatabase } from '../../server/db.ts';
+import { parseProblem } from '../../server/problems/format.ts';
 import { ImportJob, type ImportState } from '../../server/problems/import.ts';
 import { ProblemStore } from '../../server/problems/store.ts';
 import { JobQueue } from '../../server/runner/queue.ts';
 import { detectToolchain, type ToolchainResult } from '../../server/runner/toolchain.ts';
 import { dummyFiles, dummyManifest } from '../dummy/problem.ts';
+import { pythonFiles, pythonManifest } from '../dummy/python-problem.ts';
+import { addSubmission } from '../helpers.ts';
+import { findPython, python } from '../python.ts';
 import { zipFiles } from '../dummy/zip-writer.ts';
 
 let toolchain: ToolchainResult;
@@ -23,7 +27,7 @@ async function setup() {
   await store.open();
   const states: ImportState[] = [];
   const begin = (compiler = toolchain) => {
-    const job = new ImportJob({ store, queue: new JobQueue(), toolchain: compiler });
+    const job = new ImportJob({ store, queue: new JobQueue(), toolchain: compiler, python: findPython });
     job.subscribe((s) => states.push(s));
     return job;
   };
@@ -151,4 +155,38 @@ test('opening the database again keeps its data', async () => {
   db.prepare("INSERT INTO notes VALUES ('x', 'text', '{}', 'now')").run();
   db.close();
   expect(openDatabase(dataDir).prepare('SELECT text FROM notes').get()).toEqual({ text: 'text' });
+});
+
+test.skipIf(!python)('a Python problem is verified with Python only', async () => {
+  const { store, states, begin } = await setup();
+  expect(await begin({ ok: false, message: 'No C++ compiler' }).start(zipFiles(pythonFiles()))).toMatchObject({ step: 'ready', id: 'dummy-basket', notChecked: [] });
+  expect(states.find((s) => s.step === 'verifying')).toMatchObject({ language: 'python' });
+  expect((await store.load('drafts', 'dummy-basket'))!.verification).toMatchObject({
+    compiler: expect.stringContaining('Python 3.'), stages: [{ visibleTests: ['test_counts_fruit', 'test_empty'], hiddenTests: ['test_secret_stones'] }, { visibleTests: ['test_total'], hiddenTests: [] }],
+  });
+  const wrong = { ...pythonFiles(), 'stages/02/solution/basket.py': 'def total(prices)\n    return 0\n' };
+  expect(await begin().start(zipFiles({ ...wrong, 'problem.json': JSON.stringify({ ...pythonManifest(), id: 'wrong' }) })))
+    .toMatchObject({ step: 'failed', failure: { stage: 2, reason: 'The model solution has a syntax error.', output: expect.stringContaining('basket.py:1') } });
+});
+
+test('without Python, only Python problems cannot be imported', async () => {
+  const { store } = await setup();
+  const services = { store, queue: new JobQueue(), toolchain, python: () => Promise.resolve({ ok: false as const, message: 'Run npm run setup-python' }) };
+  expect(await new ImportJob(services).start(zipFiles(pythonFiles()))).toEqual({ step: 'error', message: 'Run npm run setup-python' });
+  expect(await new ImportJob(services).start(zipWith())).toMatchObject({ step: 'ready' });
+});
+
+test('an id never changes its language', async () => {
+  const { db, store, begin } = await setup();
+  const python = zipFiles({ ...pythonFiles(), 'problem.json': JSON.stringify({ ...pythonManifest(), id: 'dummy-add' }) });
+  const { problem } = parseProblem(new Map(Object.entries(dummyFiles())));
+  await store.saveDraft(problem!, new Map(Object.entries(dummyFiles())), { verifiedAt: '', compiler: '', notChecked: [], stages: [] });
+  const rejected = { step: 'invalid', issues: [{ path: 'problem.json', message: expect.stringContaining('already belongs to a C++ problem') }] };
+  expect(await begin().start(python)).toMatchObject(rejected);
+  await store.publish('dummy-add');
+  expect(await begin().start(python)).toMatchObject(rejected);
+  // Old submissions keep the id, even without the problem.
+  addSubmission(db);
+  await rm(join(store.dataDir, 'problems/dummy-add'), { recursive: true });
+  expect(await begin().start(python)).toMatchObject(rejected);
 });

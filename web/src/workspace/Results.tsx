@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { BenchBest, FinishedRun, RunFailure, RunState, RunTest, SanitizerName, SanitizerResult, StepName, WorkspaceView } from '../../../server/api-types.ts';
 import { count, latency, throughput } from '../format.ts';
+import { PythonNotice } from '../language.tsx';
 import { Icon, SANITIZER_LABELS, StepList, Tabs, type IconName, type Tone } from '../ui.tsx';
 
 export type ResultTab = 'tests' | 'compiler' | 'sanitizers' | 'benchmark';
@@ -9,7 +10,7 @@ export type ResultTab = 'tests' | 'compiler' | 'sanitizers' | 'benchmark';
 export function firstTab(result: FinishedRun): ResultTab {
   if (!result.compile.ok) return 'compiler';
   if (result.tests.some((t) => t.status !== 'passed')) return 'tests';
-  return Object.values(result.sanitizers).some((s) => s.status === 'errors' || s.status === 'incomplete') ? 'sanitizers' : 'tests';
+  return Object.values(result.sanitizers ?? {}).some((s) => s.status === 'errors' || s.status === 'incomplete') ? 'sanitizers' : 'tests';
 }
 
 export const TEST_STATUS: Record<RunTest['status'], [string, IconName, Tone]> = {
@@ -76,7 +77,7 @@ function testsMessage(view: WorkspaceView, kind: 'run' | 'submit' | null, result
   const visible = view.visibleTests.length;
   const submitChecks = `Submit checks all ${count(view.totalTests, 'test')} of the stage.`;
   if (!result) return `Not run yet. Run checks ${visible === 1 ? 'the visible test' : `these ${visible} visible tests`}. ${submitChecks}`;
-  if (!result.compile.ok) return 'No tests were run because the build failed.';
+  if (!result.compile.ok) return view.language === 'python' ? 'No tests were run because of a syntax error.' : 'No tests were run because the build failed.';
   const total = result.tests.length;
   const number = (...status: RunTest['status'][]): number => result.tests.filter((t) => status.includes(t.status)).length;
   const passed = number('passed');
@@ -123,10 +124,10 @@ function TestsTab({ view, kind, result }: { view: WorkspaceView; kind: 'run' | '
   );
 }
 
-function CompilerTab({ result, onOpen }: { result: FinishedRun | null; onOpen: (path: string, line: number) => void }) {
-  if (!result) return <div className="result-text">Nothing compiled yet.</div>;
+function CompilerTab({ python, result, onOpen }: { python: boolean; result: FinishedRun | null; onOpen: (path: string, line: number) => void }) {
+  if (!result) return <div className="result-text">{python ? 'Nothing checked yet.' : 'Nothing compiled yet.'}</div>;
   const { diagnostics, command } = result.compile;
-  if (diagnostics.length === 0) return <div className="result-text">No errors or warnings. Built with {command}.</div>;
+  if (diagnostics.length === 0) return <div className="result-text">{python ? 'No syntax errors. Checked with' : 'No errors or warnings. Built with'} {command}.</div>;
   return diagnostics.map((d, i) => {
     const tone = d.kind === 'error' ? 'error' : 'accent';
     return (
@@ -158,7 +159,7 @@ export function sanitizerStatus({ status, reports }: SanitizerResult): [string, 
 
 function SanitizersTab({ result }: { result: FinishedRun | null }) {
   const names = Object.keys(SANITIZER_LABELS) as SanitizerName[];
-  const results = names.map((name) => ({ name, s: result?.sanitizers[name] ?? { status: 'not_run' as const, reports: [], message: '' } }));
+  const results = names.map((name) => ({ name, s: result?.sanitizers?.[name] ?? { status: 'not_run' as const, reports: [], message: '' } }));
   const report = (s: SanitizerResult): string => [
     s.status === 'incomplete' || s.status === 'partial' || s.reports.length > 0 ? s.message : '',
     ...s.reports.map((r) => `${r.text}\n\nSeen in: ${r.tests.join(', ')}`),
@@ -195,14 +196,14 @@ function Change({ now, best, lowerIsBetter }: { now: number; best: number | unde
 const summary = (b: BenchBest): string => `submission #${b.submission}: p50 ${latency(b.p50Ns)}, p99 ${latency(b.p99Ns)}, ${throughput(b.opsPerSecond)}`;
 
 function BenchmarkTab({ view, result }: { view: WorkspaceView; result: FinishedRun | null }) {
-  const m = result?.bench.metrics;
+  const m = result?.bench?.metrics;
   if (!m) {
     // A result can be from the stage before the current one.
-    const none = result ? result.bench.status === 'disabled' : !view.hasBench;
+    const none = result ? result.bench?.status === 'disabled' : !view.hasBench;
     return (
       <div className="result-text">
         {none ? 'This stage has no benchmark.' : <>
-          {result?.bench.status === 'failed' && <p className="error">The benchmark failed: {result.bench.message}</p>}
+          {result?.bench?.status === 'failed' && <p className="error">The benchmark failed: {result.bench.message}</p>}
           The benchmark runs on Submit, once every test of the stage passes.{view.best && ` Your best so far is ${summary(view.best)}.`}
         </>}
       </div>
@@ -238,7 +239,7 @@ function badges(result: FinishedRun | null): Partial<Record<ResultTab, { badge: 
   const compiler = errors > 0 ? { badge: count(errors, 'error'), tone: 'error' as const } : warnings > 0 ? { badge: count(warnings, 'warning'), tone: 'accent' as const } : undefined;
   if (!result.compile.ok) return compiler ? { compiler } : {};
   const passed = result.tests.filter((t) => t.status === 'passed').length;
-  const all = Object.values(result.sanitizers);
+  const all = Object.values(result.sanitizers ?? {});
   const found = all.reduce((n, s) => n + s.reports.length, 0);
   const enabled = all.filter((s) => s.status !== 'disabled');
   const sanitizers = found > 0 ? { badge: count(found, 'error'), tone: 'error' as const }
@@ -250,18 +251,19 @@ function badges(result: FinishedRun | null): Partial<Record<ResultTab, { badge: 
   };
 }
 
-function runInfo(run: RunState | null): string {
+function runInfo(run: RunState | null, python: boolean): string {
   if (!run) return '';
   const kind = run.kind === 'run' ? 'Run' : 'Submit';
   if (run.step === 'running') return `${kind} in progress`;
   if (run.step === 'error') return `${kind} could not finish`;
   const { compile, ms } = run.result;
-  return compile.ok ? `${kind}, finished in ${(ms / 1000).toFixed(1)} s` : `${kind}, build failed after ${(compile.ms / 1000).toFixed(1)} s`;
+  return compile.ok ? `${kind}, finished in ${(ms / 1000).toFixed(1)} s` : `${kind}, ${python ? 'syntax error found' : 'build failed'} after ${(compile.ms / 1000).toFixed(1)} s`;
 }
 
 export function Results({ view, run, tab, onTab, onOpen }: {
   view: WorkspaceView; run: RunState | null; tab: ResultTab; onTab: (tab: ResultTab) => void; onOpen: (path: string, line: number) => void;
 }) {
+  const python = view.language === 'python';
   const result = run?.step === 'done' ? run.result : null;
   const running = run?.step === 'running';
   const found = badges(result);
@@ -275,16 +277,18 @@ export function Results({ view, run, tab, onTab, onOpen }: {
       <div className="tabs result-tabs">
         <Tabs<ResultTab>
           value={tab} onChange={onTab}
-          items={([['tests', 'Tests'], ['compiler', 'Compiler'], ['sanitizers', 'Sanitizers'], ['benchmark', 'Benchmark']] as const)
+          items={(python ? [['tests', 'Tests'], ['compiler', 'Syntax check']] as const
+            : [['tests', 'Tests'], ['compiler', 'Compiler'], ['sanitizers', 'Sanitizers'], ['benchmark', 'Benchmark']] as const)
             .map(([name, label]) => ({ id: name, label, ...found[name] }))}
         />
-        <span role="status" className="label run-info">{runInfo(run)}</span>
+        <span role="status" className="label run-info">{runInfo(run, python)}</span>
       </div>
       <div className="scroll">
-        {running ? <div className="run-steps"><StepList steps={run.steps} names={names} labels={run.kind === 'run' ? { tests: 'Visible tests' } : {}} /></div>
+        {python && !run && <PythonNotice />}
+        {running ? <div className="run-steps"><StepList language={view.language} steps={run.steps} names={names} labels={run.kind === 'run' ? { tests: 'Visible tests' } : {}} /></div>
           : run?.step === 'error' ? <div className="result-text"><span className="error">{run.message}</span></div>
             : tab === 'tests' ? <TestsTab key={id} view={view} kind={run?.kind ?? null} result={result} />
-              : tab === 'compiler' ? <CompilerTab result={result} onOpen={onOpen} />
+              : tab === 'compiler' ? <CompilerTab python={python} result={result} onOpen={onOpen} />
                 : tab === 'sanitizers' ? <SanitizersTab key={id} result={result} />
                   : <BenchmarkTab view={view} result={result} />}
       </div>

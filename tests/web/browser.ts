@@ -1,6 +1,8 @@
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect } from 'vitest';
+import type { PythonResult } from '../../server/runner/python.ts';
 import { detectToolchain, type ToolchainResult } from '../../server/runner/toolchain.ts';
+import { findPython } from '../python.ts';
 import { testServer } from '../helpers.ts';
 
 const executablePath = process.env.QDP_TEST_CHROME;
@@ -9,6 +11,9 @@ if (!browser) console.warn('Browser tests are skipped, because Chrome was not fo
 
 export let page: Page;
 export let server: Awaited<ReturnType<typeof testServer>>;
+/** Tests can take Python away. */
+export const withoutPython = (message: string): void => { pythonAnswer = () => Promise.resolve({ ok: false, message }); };
+let pythonAnswer: () => Promise<PythonResult> = findPython;
 /** Every answer of the API, for checking what reached the browser. */
 export let received: string;
 
@@ -26,7 +31,8 @@ export function describePages(name: string, tests: () => void): void {
       await toolchain; // or its temporary folder stays behind
     });
     beforeEach(async () => {
-      server = await testServer(toolchain);
+      pythonAnswer = findPython;
+      server = await testServer(toolchain, undefined, () => pythonAnswer());
       await server.app.listen({ port: server.port, host: '127.0.0.1' });
       const context = await browser!.newContext({ viewport: { width: 1440, height: 900 } });
       problems = [];

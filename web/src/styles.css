@@ -101,6 +101,10 @@ button:not(:disabled):hover, a.button:hover { filter: var(--hover); }
 .scroll { flex: 1; min-height: 0; overflow: auto; }
 .columns { flex: 1; min-height: 0; display: flex; }
 
+.language-switch { padding: 2px; display: flex; gap: 2px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); }
+.language-switch button { height: 26px; padding: 0 14px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); }
+.language-switch button[aria-pressed='true'] { background: var(--accent-bg); color: var(--accent); font-weight: 600; }
+
 .sidebar { width: 200px; flex: none; display: flex; flex-direction: column; background: var(--panel); border-right: 1px solid var(--line); }
 .sidebar.collapsed { width: 48px; }
 .sidebar-name { height: 48px; flex: none; padding: 0 15px; display: flex; align-items: center; border-bottom: 1px solid var(--line); font: 600 13px/20px var(--mono); white-space: nowrap; overflow: hidden; }
@@ -423,11 +427,12 @@ button.test-row:hover { background: var(--raised); }
 
 /* Submissions */
 .submissions thead th:nth-child(1) { width: 5%; }
-.submissions thead th:nth-child(2) { width: 25%; }
-.submissions thead th:nth-child(3), .submissions thead th:nth-child(8), .submissions thead th:nth-child(9) { width: 7%; }
-.submissions thead th:nth-child(4), .submissions thead th:nth-child(7) { width: 13%; }
-.submissions thead th:nth-child(5) { width: 15%; }
-.submissions thead th:nth-child(6) { width: 8%; }
+.submissions thead th:nth-child(2) { width: 23%; }
+.submissions thead th:nth-child(3) { width: 8%; }
+.submissions thead th:nth-child(4), .submissions thead th:nth-child(9), .submissions thead th:nth-child(10) { width: 6.5%; }
+.submissions thead th:nth-child(5), .submissions thead th:nth-child(8) { width: 12%; }
+.submissions thead th:nth-child(6) { width: 14%; }
+.submissions thead th:nth-child(7) { width: 6.5%; }
 .submissions tbody th { font: 400 14px/20px var(--sans); max-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .submissions td a { padding: 4px 0; text-underline-offset: 3px; }
 .submission-rail { width: 216px; flex: none; overflow: auto; border-right: 1px solid var(--line); background: var(--panel); }

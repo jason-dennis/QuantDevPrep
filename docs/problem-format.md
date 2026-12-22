@@ -2,6 +2,8 @@
 
 A problem is a zip, or a folder in `problems/`, with a `problem.json`, starter code, and one folder per stage. This page describes everything the app accepts. A [complete example](#complete-example) is at the end.
 
+It describes C++ problems. A Python problem uses the same format, with the differences in [python-problems.md](python-problems.md).
+
 > Importing a problem compiles and runs the code in the zip on your computer, without a sandbox. Only import zips you trust.
 
 ## Layout
@@ -37,13 +39,14 @@ zip -r ../my-problem.zip .
 
 ## problem.json
 
-All fields except `description` are required, and unknown fields are errors.
+All fields except `description` and `language` are required, and unknown fields are errors.
 
 | Field | Value |
 |---|---|
 | `formatVersion` | The number `1`. |
 | `id` | The permanent identity: lowercase letters, digits and single hyphens, up to 64 characters. For example `lru-cache`. |
 | `title` | One line, up to 100 characters. |
+| `language` | Optional. `"cpp"` (the default) or `"python"`. A problem has exactly one language, and it cannot change later. |
 | `category` | One line, up to 60 characters. Problems with exactly the same text are grouped together. The app has no fixed list. |
 | `description` | Optional. A short introduction to the whole problem in [Markdown](#markdown), up to 2000 characters. The workspace shows it above the stages. Leave the field out if you do not need one. In JSON, write a line break as `\n`. |
 | `difficulty` | `"Easy"`, `"Medium"` or `"Hard"`. |
@@ -52,7 +55,7 @@ All fields except `description` are required, and unknown fields are errors.
 | `readOnly` | Paths inside `starter/` that the user cannot change, such as `"include/types.h"`. Use `[]` if there are none. |
 | `stages` | List of 1 to 99 objects, each with only a `title` (one line, up to 100 characters). The first belongs to `stages/01`, the second to `stages/02`, and so on. |
 
-**Changing a problem:** import a new zip with the same `id`. The app asks before it replaces anything, and submissions, notes, progress and code in progress are kept. With a different `id` it is a different problem.
+**Changing a problem:** import a new zip with the same `id`. The app asks before it replaces anything, and submissions, notes, progress and code in progress are kept. With a different `id` it is a different problem. The new version must have the same `language`.
 
 ## starter/
 

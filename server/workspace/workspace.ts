@@ -4,10 +4,9 @@ import { testNames, type Problem } from '../problems/format.ts';
 import type { ProblemStore } from '../problems/store.ts';
 import { stageSpec } from '../problems/verify.ts';
 import type { JobQueue } from '../runner/queue.ts';
-import { runJob } from '../runner/runner.ts';
-import type { ToolchainResult } from '../runner/toolchain.ts';
-import type { JobKind, JobResult, Limits, ProgressEvent, StepName } from '../runner/types.ts';
-import { toView, VISIBLE_TESTS, type RunView } from './view.ts';
+import { findRunner, type Environments } from '../runner/languages.ts';
+import { TEST_FILES, type JobKind, type JobResult, type Language, type Limits, type ProgressEvent, type StepName } from '../runner/types.ts';
+import { toView, type RunView } from './view.ts';
 
 export interface DiagramClass { id: number; x: number; y: number; name: string; fields: string; methods: string }
 export interface DiagramLine { from: number; to: number; kind: 'inheritance' | 'composition' }
@@ -19,6 +18,7 @@ export interface BenchBest { submission: number; p50Ns: number; p99Ns: number; o
 /** Everything the workspace shows. Only the current and passed stages have content. */
 export interface WorkspaceView {
   id: string;
+  language: Language;
   title: string;
   category: string;
   difficulty: string;
@@ -77,11 +77,10 @@ export class Run {
   }
 }
 
-export interface WorkspaceServices {
+export interface WorkspaceServices extends Environments {
   db: Db;
   store: ProblemStore;
   queue: JobQueue;
-  toolchain: Promise<ToolchainResult>;
   limits?: Partial<Limits>;
 }
 
@@ -157,18 +156,18 @@ export class Workspaces {
     const { state } = run ?? {};
     const keepRun = state && (state.step === 'running' ||
       (state.stage === stage && !(state.step === 'done' && state.kind === 'submit' && state.result.passed)));
-    const visibleTests = testNames(current.visibleTests);
+    const visibleTests = testNames(current.visibleTests, m.language);
     return {
-      id, title: m.title, category: m.category, difficulty: m.difficulty, description: m.description ?? '', mode: m.mode,
+      id, language: m.language, title: m.title, category: m.category, difficulty: m.difficulty, description: m.description ?? '', mode: m.mode,
       stage, stagesPassed,
       stages: problem.stages.map((s, i) => (i < stage ? { title: s.title, description: s.description } : null)),
       files: [
         ...Object.keys(problem.starter).sort((a, b) => a.localeCompare(b, 'en')).map((path) => ({
           path, content: code[path] ?? problem.starter[path]!, readOnly: !Object.hasOwn(code, path),
         })),
-        { path: VISIBLE_TESTS, content: current.visibleTests, readOnly: true },
+        { path: TEST_FILES[m.language].visible, content: current.visibleTests, readOnly: true },
       ],
-      visibleTests, totalTests: visibleTests.length + testNames(current.hiddenTests ?? '').length,
+      visibleTests, totalTests: visibleTests.length + testNames(current.hiddenTests ?? '', m.language).length,
       hints: current.hints.slice(0, this.shownHints(problem, stage)), totalHints: current.hints.length,
       hasBench: this.benchHash(problem, stage) !== null, best: this.best(problem, stage),
       notes: notes ? { text: notes.text, diagram: JSON.parse(notes.diagram) as Diagram } : { text: '', diagram: { classes: [], lines: [] } },
@@ -177,9 +176,9 @@ export class Workspaces {
   }
 
   private save(problem: Problem, files: Record<string, string>): void {
-    const { id, readOnly } = problem.manifest;
+    const { id, language, readOnly } = problem.manifest;
     for (const path of Object.keys(files)) {
-      if (readOnly.includes(path) || path === VISIBLE_TESTS) throw new RequestError(403, `${path} is read-only.`);
+      if (readOnly.includes(path) || path === TEST_FILES[language].visible) throw new RequestError(403, `${path} is read-only.`);
       if (!Object.hasOwn(problem.starter, path)) throw new RequestError(400, `${path} is not a file of this problem. Reload the page.`);
     }
     const { db } = this.services;
@@ -259,13 +258,13 @@ export class Workspaces {
   }
 
   private async execute(run: Run, problem: Problem, kind: JobKind, stage: number, code: Record<string, string>): Promise<void> {
-    const { queue, toolchain, limits } = this.services;
+    const { queue, limits = {} } = this.services;
     try {
-      const found = await toolchain;
+      const found = await findRunner(problem.manifest.language, this.services);
       if (!found.ok) throw new Error(found.message);
       const spec = stageSpec(problem, stage - 1, code);
       let steps: Partial<Record<StepName, ProgressEvent>> = {};
-      const result = await queue.add(() => runJob(spec, kind, found.toolchain, (event) => {
+      const result = await queue.add(() => found.runner.run(spec, kind, (event) => {
         steps = { ...steps, [event.step]: event };
         run.set({ step: 'running', kind, stage, steps });
       }, limits));
@@ -281,22 +280,23 @@ export class Workspaces {
   /** Records a submission and unlocks the next stage if it passed. */
   private submit(problem: Problem, stage: number, files: Record<string, string>, result: JobResult, view: RunView): number {
     const { db } = this.services;
-    const { id, title } = problem.manifest;
-    const { metrics } = result.bench;
+    const { id, title, language } = problem.manifest;
+    const metrics = result.bench?.metrics;
+    const tests = problem.stages[stage - 1]!;
     return db.transaction(() => {
       const { lastInsertRowid } = db.prepare(`INSERT INTO submissions
-        (problem_id, problem_title, stage, stage_title, created_at, outcome, tests_passed, tests_total, p50_ns, p99_ns, ops_per_second, bench_hash, files, result)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
-        id, title, stage, problem.stages[stage - 1]!.title, now(), result.passed ? 'passed' : 'failed',
+        (problem_id, language, problem_title, stage, stage_title, created_at, outcome, tests_passed, tests_total, p50_ns, p99_ns, ops_per_second, bench_hash, files, result)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(
+        id, language, title, stage, tests.title, now(), result.passed ? 'passed' : 'failed',
         result.tests.filter((t) => t.status === 'passed').length,
         // Nothing is listed when the build fails, but the stage still has its tests.
-        result.tests.length || testNames(problem.stages[stage - 1]!.visibleTests).length + testNames(problem.stages[stage - 1]!.hiddenTests ?? '').length,
+        result.tests.length || testNames(tests.visibleTests, language).length + testNames(tests.hiddenTests ?? '', language).length,
         metrics?.p50Ns ?? null, metrics?.p99Ns ?? null, metrics?.opsPerSecond ?? null,
         metrics ? this.benchHash(problem, stage) : null, JSON.stringify(files), JSON.stringify(view),
       );
       if (result.passed && this.stagesPassed(problem) < stage) {
         db.prepare('UPDATE progress SET stages_passed = ?, updated_at = ? WHERE problem_id = ?').run(stage, now(), id);
-        addActivity(db, stage === problem.stages.length ? 'solved' : 'stage_passed', id, title, stage);
+        addActivity(db, language, stage === problem.stages.length ? 'solved' : 'stage_passed', id, title, stage);
       }
       return Number(lastInsertRowid);
     }).immediate();

@@ -19,7 +19,7 @@ export async function readFolder(dir: string): Promise<JobSpec> {
   }
   if (special['visible.cpp'] === undefined) throw new Error(`${dir} has no visible.cpp`);
   return {
-    files, support, visibleTests: special['visible.cpp'],
+    language: 'cpp', files, support, visibleTests: special['visible.cpp'],
     hiddenTests: special['hidden.cpp'], bench: special['bench.cpp'],
     checks: { asan: true, ubsan: true, tsan: true, benchmark: true },
   };

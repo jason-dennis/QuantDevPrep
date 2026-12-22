@@ -1,7 +1,10 @@
 // Verifies the problems of the repository: npm run check-problems [-- <id> ...]
 import { bundledDir } from '../paths.ts';
 import { JobQueue } from '../runner/queue.ts';
+import { findRunner, type Runner } from '../runner/languages.ts';
+import { pythonFinder } from '../runner/python.ts';
 import { detectToolchain } from '../runner/toolchain.ts';
+import type { Language } from '../runner/types.ts';
 import { formatIssues, loadBundled } from './bundled.ts';
 import { verifyProblem } from './verify.ts';
 
@@ -21,23 +24,36 @@ async function main(): Promise<number> {
     console.log(`There are no problems in ${root}.`);
     return 0;
   }
-  const found = await detectToolchain();
-  if (!found.ok) {
-    console.error(found.message);
-    return 2;
+  // Each language needs only its own tools. Without them, the other one is still checked.
+  const runners = new Map<Language, Runner>();
+  for (const language of ['cpp', 'python'] as const) {
+    if (!chosen.some((id) => problems.get(id)?.manifest.language === language)) continue;
+    const found = language === 'cpp'
+      ? await findRunner('cpp', { toolchain: await detectToolchain(), python: pythonFinder() })
+      : await findRunner('python', { toolchain: { ok: false, message: '' }, python: pythonFinder() });
+    if (found.ok) runners.set(language, found.runner);
+    console.log(found.ok ? `${language === 'cpp' ? 'Compiler' : 'Python'}: ${found.runner.version.replace(/^Python /, '')}` : found.message);
   }
-  console.log(`Compiler: ${found.toolchain.version}\n`);
+  console.log();
 
   const queue = new JobQueue();
   const failed: string[] = [];
   const incomplete: string[] = [];
+  const unchecked: string[] = [];
   for (const id of chosen) {
     const start = performance.now();
     const issues = invalid.get(id);
     let failure = issues && `invalid format\n${formatIssues(issues, '(folder)')}`;
     let note = '';
     if (!failure) {
-      const result = await verifyProblem(problems.get(id)!, found.toolchain, queue);
+      const problem = problems.get(id)!;
+      const runner = runners.get(problem.manifest.language);
+      if (!runner) {
+        unchecked.push(id);
+        console.log(`NOT CHECKED  ${id}`);
+        continue;
+      }
+      const result = await verifyProblem(problem, runner, queue);
       if (!result.ok) {
         const { stage, stageTitle, reason, output } = result.failure;
         failure = `stage ${stage}, ${stageTitle}: ${reason}\n\n${output}\n`;
@@ -49,9 +65,10 @@ async function main(): Promise<number> {
     if (failure) failed.push(id);
     console.log(`${failure ? 'FAILED' : 'passed'}  ${id} (${((performance.now() - start) / 1000).toFixed(1)} s${note})${failure ? `: ${failure}` : ''}`);
   }
-  console.log(`\n${chosen.length} checked, ${chosen.length - failed.length} passed, ${failed.length} failed${failed.length > 0 ? `: ${failed.join(', ')}` : ''}`);
+  console.log(`\n${chosen.length - unchecked.length} checked, ${chosen.length - unchecked.length - failed.length} passed, ${failed.length} failed${failed.length > 0 ? `: ${failed.join(', ')}` : ''}`);
   if (incomplete.length > 0) console.log(`This computer's compiler cannot run every sanitizer check, so these were not fully checked: ${incomplete.join(', ')}`);
-  return failed.length > 0 ? 1 : 0;
+  if (unchecked.length > 0) console.log(`Not checked, because their language does not work on this computer: ${unchecked.join(', ')}`);
+  return failed.length > 0 ? 1 : unchecked.length > 0 ? 2 : 0;
 }
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) process.on(signal, () => process.exit(130));

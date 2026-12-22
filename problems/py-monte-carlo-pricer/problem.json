@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-monte-carlo-pricer",
+  "title": "Monte Carlo Pricer",
+  "category": "Simulation",
+  "description": "Find the price of an option by playing the future thousands of times. This is called a Monte Carlo simulation. In stage 1 you price a simple option and say how exact the result is, in stage 2 the option depends on the whole path of the price, and in stage 3 you get a much better result with the same number of simulations. The random numbers are always given to your functions, so everybody gets the same result.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Play the future"
+    },
+    {
+      "title": "The way matters"
+    },
+    {
+      "title": "More for the same price"
+    }
+  ]
+}
