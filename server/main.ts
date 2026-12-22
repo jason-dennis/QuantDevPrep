@@ -1,0 +1,52 @@
+import { existsSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { buildApp } from './app.ts';
+import { openDatabase } from './db.ts';
+import { defaultDataDir } from './paths.ts';
+import { ProblemStore } from './problems/store.ts';
+import { detectToolchain } from './runner/toolchain.ts';
+
+async function main(): Promise<void> {
+  const port = Number(process.env.QDP_PORT ?? 4747);
+  if (!Number.isInteger(port) || port < 1 || port > 65535) throw new Error('QDP_PORT must be a port number.');
+  if (!existsSync(fileURLToPath(new URL('../dist/index.html', import.meta.url))))
+    throw new Error('The web app is not built yet. Run: npm install');
+
+  const dataDir = defaultDataDir();
+  const db = openDatabase(dataDir);
+  const store = new ProblemStore(dataDir, db);
+  await store.open();
+  const toolchain = detectToolchain();
+  const app = buildApp({ db, store, toolchain, port });
+
+  let closing = false;
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
+    process.on(signal, () => {
+      if (closing) process.exit(1);
+      closing = true;
+      // process.exit also ends compilers and tests that are still running.
+      void app.close().finally(() => { db.close(); process.exit(0); });
+    });
+  }
+  try {
+    // Only this computer can connect.
+    await app.listen({ port, host: '127.0.0.1' });
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error;
+    throw new Error(`Port ${port} is already in use. Is QuantDevPrep already running? To use another port: QDP_PORT=4748 npm start`);
+  }
+  console.log(`QuantDevPrep is running at http://localhost:${port}\nData folder: ${dataDir}`);
+
+  const found = await toolchain;
+  if (!found.ok) console.log(`\n${found.message}\nThe app works without it, but cannot import problems or run code.`);
+  else {
+    const { version, sanitizers } = found.toolchain;
+    const missing = Object.entries(sanitizers).filter(([, ok]) => !ok).map(([name]) => ({ asan: 'ASan', ubsan: 'UBSan', tsan: 'TSan' })[name]);
+    console.log(`Compiler: ${version}${missing.length > 0 ? `\nNot available with this compiler: ${missing.join(', ')}` : ''}`);
+  }
+}
+
+main().catch((error: unknown) => {
+  console.error(error instanceof Error ? error.message : error);
+  process.exit(1);
+});

@@ -1,0 +1,38 @@
+import '@fontsource/ibm-plex-sans/400.css';
+import '@fontsource/ibm-plex-sans/500.css';
+import '@fontsource/ibm-plex-sans/600.css';
+import '@fontsource/ibm-plex-mono/400.css';
+import '@fontsource/ibm-plex-mono/500.css';
+import '@fontsource/ibm-plex-mono/600.css';
+import './styles.css';
+import { lazy, StrictMode, Suspense } from 'react';
+import { createRoot } from 'react-dom/client';
+import { Link, Redirect, Route, Switch } from 'wouter';
+import { AddProblemPage } from './pages/AddProblemPage.tsx';
+import { DashboardPage } from './pages/DashboardPage.tsx';
+import { ProblemsPage } from './pages/ProblemsPage.tsx';
+import { ReviewPage } from './pages/ReviewPage.tsx';
+import { SubmissionsPage } from './pages/SubmissionsPage.tsx';
+import { Message, Page } from './ui.tsx';
+
+// The editor is large, and only a few pages need it.
+const WorkspacePage = lazy(() => import('./workspace/WorkspacePage.tsx'));
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <Switch>
+      <Route path="/"><Redirect to="/dashboard" replace /></Route>
+      <Route path="/problems" component={ProblemsPage} />
+      <Route path="/add" component={AddProblemPage} />
+      <Route path="/drafts/:id">{({ id }) => <ReviewPage key={id} id={id} />}</Route>
+      <Route path="/dashboard" component={DashboardPage} />
+      <Route path="/submissions/:id?">{({ id }) => <SubmissionsPage id={id} />}</Route>
+      <Route path="/problems/:id">{({ id }) => <Suspense><WorkspacePage key={id} id={id} /></Suspense>}</Route>
+      <Route>
+        <Page section={null} title="Page not found">
+          <Message title="There is nothing at this address"><Link className="button" href="/problems">Go to problems</Link></Message>
+        </Page>
+      </Route>
+    </Switch>
+  </StrictMode>,
+);
