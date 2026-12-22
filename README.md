@@ -27,12 +27,14 @@ xcode-select --install
 **Fedora:**
 
 ```sh
-sudo dnf install nodejs npm clang compiler-rt
+sudo dnf install git nodejs npm clang compiler-rt
 ```
 
-Then download this repository and run in its folder:
+Then:
 
 ```sh
+git clone https://github.com/jason-dennis/QuantDevPrep.git
+cd QuantDevPrep
 npm install
 npm start
 ```
