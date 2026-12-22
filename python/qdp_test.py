@@ -44,7 +44,11 @@ def _cut(text, limit=_LIMIT):
 
 def _text(value):
     try:
-        text = value.to_string(max_rows=40, max_cols=20) if hasattr(value, "to_string") else repr(value)
+        if hasattr(value, "to_string"):
+            # Only a DataFrame has columns, and only its to_string accepts max_cols.
+            text = value.to_string(max_rows=40, **({"max_cols": 20} if hasattr(value, "columns") else {}))
+        else:
+            text = repr(value)
     except Exception as error:
         text = f"<{type(value).__name__} that cannot be shown: {error}>"
     return _cut(text)

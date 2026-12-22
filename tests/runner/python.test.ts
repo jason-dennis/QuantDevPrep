@@ -94,7 +94,7 @@ def test_arrays():
     check_eq(np.array([1, 2]), np.array([1, 2, 3]))
 
 def test_series():
-    check_eq(pd.Series([1, 2]), pd.Series([1, 2, 3]))
+    check_eq(pd.Series([10, 20]), pd.Series([10, 20, 30]))
 
 def test_equal():
     check_eq(np.array([1, 2]), np.array([1, 2]))
@@ -102,7 +102,7 @@ def test_equal():
 `));
     expect(r.tests).toMatchObject([
       { name: 'test_arrays', status: 'failed', message: '', failures: [{ expected: 'array([1, 2, 3])', actual: 'array([1, 2])' }] },
-      { name: 'test_series', status: 'failed', message: '', failures: [{ expression: 'pd.Series([1, 2])', expected: expect.any(String), actual: expect.any(String) }] },
+      { name: 'test_series', status: 'failed', message: '', failures: [{ expected: expect.stringMatching(/^0\s+10\n1\s+20\n2\s+30$/), actual: expect.stringMatching(/^0\s+10\n1\s+20$/) }] },
       { name: 'test_equal', status: 'passed' },
     ]);
   });
