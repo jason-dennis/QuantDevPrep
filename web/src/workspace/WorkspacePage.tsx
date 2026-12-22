@@ -76,7 +76,7 @@ function Workspace({ initial }: { initial: WorkspaceView }) {
   const [run, setRun] = useState<RunState | null>(null);
   const [runId, setRunId] = useState(initial.run);
   const [starting, setStarting] = useState(false);
-  const [left, setLeft] = useState(460);
+  const [left, setLeft] = useState(500);
   const [bottom, setBottom] = useState<number | null>(null);
   const [notes, setNotes] = useState(initial.notes);
   const [code, codeError] = useAutosave<Record<string, string>>((files, keepalive) => api(`/problems/${id}/code`, { method: 'PUT', json: { files }, keepalive }));

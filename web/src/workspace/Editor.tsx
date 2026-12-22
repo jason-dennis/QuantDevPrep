@@ -27,7 +27,7 @@ export function Editor({ files, path, marks, target, onEdit }: EditorProps) {
   useEffect(() => {
     const created = monaco.editor.create(host.current!, {
       model: null, theme: 'quantdevprep', automaticLayout: true,
-      fontFamily: "'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace", fontSize: 13, lineHeight: 20,
+      fontFamily: "'IBM Plex Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace", fontSize: 14, lineHeight: 22,
       lineNumbersMinChars: 5, lineDecorationsWidth: 13, glyphMargin: false, folding: false, minimap: { enabled: false },
       padding: { top: 8, bottom: 8 }, renderLineHighlight: 'none', scrollBeyondLastLine: false, overviewRulerLanes: 0,
       hideCursorInOverviewRuler: true, overviewRulerBorder: false, guides: { indentation: false }, stickyScroll: { enabled: false },
@@ -37,7 +37,7 @@ export function Editor({ files, path, marks, target, onEdit }: EditorProps) {
     editor.current = created;
     const all = models.current;
     // Monaco measures the font once, which has to happen after it has loaded.
-    void document.fonts.load("13px 'IBM Plex Mono'").then(() => monaco.editor.remeasureFonts());
+    void document.fonts.load("14px 'IBM Plex Mono'").then(() => monaco.editor.remeasureFonts());
     return () => {
       created.dispose();
       for (const model of all.values()) model.dispose();

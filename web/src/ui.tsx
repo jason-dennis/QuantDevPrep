@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link } from 'wouter';
 import type { ProgressEvent, SanitizerName, StepName } from '../../server/api-types.ts';
 import { useTitle } from './api.ts';
+import { setTheme, useTheme } from './theme.ts';
 
 const ICONS = {
   check: 'M3 8.5l3.2 3.2L13 4.8',
@@ -20,6 +21,8 @@ const ICONS = {
   list: 'M2.5 4h1M2.5 8h1M2.5 12h1M6 4h7.5M6 8h7.5M6 12h7.5',
   history: 'M8 2.5a5.5 5.5 0 1 1-5.2 3.6M2.5 2.8v3.4h3.4M8 5v3.3l2.2 1.4',
   panel: 'M2.5 3h11v10h-11zM6 3v10',
+  sun: 'M8 5.2a2.8 2.8 0 1 1 0 5.6a2.8 2.8 0 0 1 0-5.6M8 1.5v1.2M8 13.3v1.2M1.5 8h1.2M13.3 8h1.2M3.4 3.4l.9.9M11.7 11.7l.9.9M12.6 3.4l-.9.9M4.3 11.7l-.9.9',
+  moon: 'M13.2 9.6A5.6 5.6 0 0 1 6.4 2.8a5.6 5.6 0 1 0 6.8 6.8z',
 };
 export type IconName = keyof typeof ICONS;
 export type Tone = 'ok' | 'error' | 'accent' | 'muted' | 'faint';
@@ -44,6 +47,7 @@ const SECTIONS: { id: Section; label: string; href: string; icon: IconName }[] =
 
 export function Sidebar({ section, collapsed }: { section: Section | null; collapsed: boolean }) {
   const [open, setOpen] = useState(!collapsed);
+  const other = useTheme() === 'dark' ? 'light' : 'dark';
   const tip = open ? 'Collapse sidebar' : 'Expand sidebar';
   return (
     <nav aria-label="Main" className={`sidebar ${open ? '' : 'collapsed'}`}>
@@ -55,9 +59,14 @@ export function Sidebar({ section, collapsed }: { section: Section | null; colla
           </Link>
         ))}
       </div>
-      <button type="button" className="sidebar-toggle" aria-label={tip} title={tip} onClick={() => setOpen(!open)}>
-        <Icon name="panel" size={18} />{open && <span>Collapse</span>}
-      </button>
+      <div className="sidebar-toggles">
+        <button type="button" className="sidebar-toggle" aria-label={`Use the ${other} theme`} title={`Use the ${other} theme`} onClick={() => setTheme(other)}>
+          <Icon name={other === 'light' ? 'sun' : 'moon'} size={18} />{open && <span>{other === 'light' ? 'Light theme' : 'Dark theme'}</span>}
+        </button>
+        <button type="button" className="sidebar-toggle" aria-label={tip} title={tip} onClick={() => setOpen(!open)}>
+          <Icon name="panel" size={18} />{open && <span>Collapse</span>}
+        </button>
+      </div>
     </nav>
   );
 }

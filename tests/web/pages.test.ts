@@ -81,6 +81,23 @@ describePages('pages', () => {
     await see(/^1 problem$/);
   });
 
+  test('problems are grouped by category and sorted from easy to hard', async () => {
+    const add = (id: string, category: string, difficulty: string) => server.addDraft({ id, title: id, category, difficulty });
+    await add('b-hard', 'Beta', 'Hard');
+    await add('a-hard', 'Alpha', 'Hard');
+    await add('c-easy', 'Alpha', 'Easy');
+    await add('z-medium', 'Alpha', 'Medium');
+    await add('b-medium', 'Alpha', 'Medium');
+    await server.store.publish('c-easy');
+    await open('/problems');
+    await see('4 drafts');
+    const list = () => page.locator('.group-name, .problem-title').allTextContents();
+    expect(await list()).toEqual(['Alpha', 'c-easy', 'b-medium', 'z-medium', 'a-hard', 'Beta', 'b-hard']);
+    await see('0 of 1 solved');
+    await page.getByLabel('Difficulty').selectOption('Medium');
+    expect(await list()).toEqual(['Alpha', 'b-medium', 'z-medium']);
+  });
+
   test('filters use the categories of the problems', async () => {
     await server.addDraft({ id: 'one', title: 'First', category: 'Alpha', difficulty: 'Hard' });
     await server.addDraft({ id: 'two', title: 'Second', category: 'Beta' });

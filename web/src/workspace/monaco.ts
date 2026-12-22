@@ -21,6 +21,7 @@ import 'monaco-editor/features/wordPartOperations/register.js';
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker';
 import { conf, language } from 'monaco-editor/languages/definitions/cpp/cpp.js';
+import { getTheme, onThemeChange } from '../theme.ts';
 
 self.MonacoEnvironment = { getWorker: () => new EditorWorker() };
 
@@ -39,7 +40,13 @@ monaco.languages.setMonarchTokensProvider('cpp', {
   tokenizer: {
     ...language.tokenizer,
     // Names like OrderBook, and std, get the colour of a type.
-    root: [language.tokenizer.root![0]!, [/(?:std\b|[A-Z]\w*)/, 'type'], ...language.tokenizer.root!.slice(1)],
+    root: [
+      language.tokenizer.root![0]!,
+      [/(?:std\b|[A-Z]\w*)/, 'type'],
+      // A name in front of a bracket is a function, unless it is a word like if.
+      [/[a-z_]\w*(?=\s*\()/, { cases: { '@keywords': 'keyword', '@default': 'function' } }],
+      ...language.tokenizer.root!.slice(1),
+    ],
     // Only "own.h" has the colour of a string.
     include: [
       [/(\s*)(<[^<>]*>)/, ['', { token: 'delimiter', next: '@pop' }]],
@@ -49,35 +56,42 @@ monaco.languages.setMonarchTokensProvider('cpp', {
   },
 });
 
-monaco.editor.defineTheme('quantdevprep', {
-  base: 'vs-dark',
-  inherit: false,
-  rules: [
-    { token: '', foreground: 'dbe1e8', background: '0b0d10' },
-    { token: 'comment', foreground: '8792a0' },
-    { token: 'keyword', foreground: '9db7dc' },
-    { token: 'annotation', foreground: '9db7dc' },
-    { token: 'string', foreground: 'dcb98a' },
-    { token: 'number', foreground: 'dcb98a' },
-    { token: 'type', foreground: 'b9c9dd' },
-  ],
-  colors: {
-    'editor.background': '#0b0d10', 'editor.foreground': '#dbe1e8',
-    'editorLineNumber.foreground': '#8792a0', 'editorLineNumber.activeForeground': '#8792a0',
-    'editorCursor.foreground': '#e8a33d', 'editor.selectionBackground': '#4a3a1c', 'editor.inactiveSelectionBackground': '#33291a',
-    'editor.wordHighlightBackground': '#262d36', 'editor.wordHighlightStrongBackground': '#262d36', 'editor.selectionHighlightBackground': '#262d36',
-    'editor.findMatchBackground': '#6b4e20', 'editor.findMatchHighlightBackground': '#3a2c14',
-    'editorBracketMatch.background': '#262d36', 'editorBracketMatch.border': '#3b4552',
-    'editorWidget.background': '#101418', 'editorWidget.border': '#3b4552', 'widget.shadow': '#00000000',
-    'input.background': '#0b0d10', 'input.border': '#3b4552', 'input.foreground': '#dbe1e8', focusBorder: '#e8a33d',
-    'inputOption.activeBackground': '#271f12', 'inputOption.activeBorder': '#e8a33d',
-    'menu.background': '#101418', 'menu.foreground': '#dbe1e8', 'menu.selectionBackground': '#271f12', 'menu.selectionForeground': '#dbe1e8', 'menu.border': '#3b4552',
-    'scrollbarSlider.background': '#3b455299', 'scrollbarSlider.hoverBackground': '#3b4552', 'scrollbarSlider.activeBackground': '#3b4552',
-    'scrollbar.shadow': '#00000000',
-    ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`editorBracketHighlight.foreground${n}`, '#dbe1e8'])),
-    'editorBracketHighlight.unexpectedBracket.foreground': '#dbe1e8',
-  },
-});
-monaco.editor.setTheme('quantdevprep');
+/** Takes the colours of the page, so styles.css is the only place that has them. */
+function applyTheme(): void {
+  const style = getComputedStyle(document.documentElement);
+  const c = (name: string): string => style.getPropertyValue(`--${name}`).trim();
+  const [bg, panel, raised, text, line, accent, selection] =
+    [c('bg'), c('panel'), c('raised'), c('text'), c('line-strong'), c('accent'), c('selection')];
+  const rule = (token: string, name: string) => ({ token, foreground: c(name).slice(1) });
+  // Defining a theme again also updates code that is already on the page.
+  monaco.editor.defineTheme('quantdevprep', {
+    base: getTheme() === 'light' ? 'vs' : 'vs-dark',
+    inherit: false,
+    rules: [
+      { ...rule('', 'text'), background: bg.slice(1) },
+      rule('comment', 'code-comment'), rule('keyword', 'code-keyword'), rule('annotation', 'code-keyword'),
+      rule('string', 'code-string'), rule('number', 'code-number'), rule('type', 'code-type'), rule('function', 'code-function'),
+    ],
+    colors: {
+      'editor.background': bg, 'editor.foreground': text,
+      'editorLineNumber.foreground': c('faint'), 'editorLineNumber.activeForeground': text,
+      'editorCursor.foreground': accent, 'editor.selectionBackground': selection, 'editor.inactiveSelectionBackground': raised,
+      'editor.wordHighlightBackground': raised, 'editor.wordHighlightStrongBackground': raised, 'editor.selectionHighlightBackground': raised,
+      'editor.findMatchBackground': c('match'), 'editor.findMatchHighlightBackground': c('accent-bg'),
+      'editorBracketMatch.background': c('line'), 'editorBracketMatch.border': '#00000000',
+      'editorWidget.background': panel, 'editorWidget.foreground': text, 'editorWidget.border': line, 'widget.shadow': '#00000000',
+      'input.background': bg, 'input.border': line, 'input.foreground': text, focusBorder: accent,
+      'inputOption.activeBackground': c('accent-bg'), 'inputOption.activeForeground': text, 'inputOption.activeBorder': accent,
+      'menu.background': panel, 'menu.foreground': text, 'menu.selectionBackground': c('accent-bg'), 'menu.selectionForeground': text, 'menu.border': line,
+      'scrollbarSlider.background': `${line}99`, 'scrollbarSlider.hoverBackground': line, 'scrollbarSlider.activeBackground': line,
+      'scrollbar.shadow': '#00000000',
+      ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => [`editorBracketHighlight.foreground${n}`, text])),
+      'editorBracketHighlight.unexpectedBracket.foreground': text,
+    },
+  });
+  monaco.editor.setTheme('quantdevprep');
+}
+applyTheme();
+onThemeChange(applyTheme);
 
 export { monaco };

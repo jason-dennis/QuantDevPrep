@@ -18,10 +18,48 @@ const write = async (text: string) => {
 const openFile = (name: string) => page.locator('.file-tree button', { hasText: name }).click();
 const saved = async (path: string) => (await (await fetch(`http://localhost:${server.port}/api/problems/dummy-add`)).json() as WorkspaceView).files.find((f) => f.path === path)!.content;
 
+/** Colours of code that are not in the palette of the current theme, and a note if the code has too few colours. */
+const unknownColors = (selector: string) => page.locator(selector).evaluateAll((all) => {
+  const probe = document.body.appendChild(document.createElement('i'));
+  const palette = ['text', 'code-keyword', 'code-type', 'code-function', 'code-string', 'code-number', 'code-comment'].map((name) => {
+    probe.style.color = `var(--${name})`;
+    return getComputedStyle(probe).color;
+  });
+  probe.remove();
+  const used = [...new Set(all.filter((e) => e.children.length === 0).map((e) => getComputedStyle(e).color))];
+  return [...used.filter((c) => !palette.includes(c)), ...(used.length < 4 ? [`only ${used.length} colours`] : [])];
+});
+
 describePages('workspace', () => {
   beforeEach(async () => {
     await server.addDraft({});
     await server.store.publish('dummy-add');
+  });
+
+  test('the light theme changes the page and all code, and is remembered', async () => {
+    const background = (selector: string) => page.locator(selector).first().evaluate((e) => getComputedStyle(e).backgroundColor);
+    await open('/problems/dummy-add');
+    await see('// TODO');
+    const dark = [await background('body'), await background('.monaco-editor')];
+    expect(dark[0]).toBe(dark[1]);
+    await tab('Solution').click();
+    await tab('Show solution').click();
+    await page.locator('.ask-solution .primary').click();
+    await page.locator('.solution-code span').first().waitFor();
+
+    await page.getByRole('button', { name: 'Use the light theme' }).click();
+    const light = await background('body');
+    expect(light).not.toBe(dark[0]);
+    await expect.poll(() => background('.monaco-editor')).toBe(light);
+    // The editor draws its lines again a moment later.
+    await expect.poll(() => unknownColors('.view-lines span')).toEqual([]);
+    await expect.poll(() => unknownColors('.solution-code span')).toEqual([]);
+
+    await page.reload();
+    await see('// TODO');
+    expect([await background('body'), await background('.monaco-editor')]).toEqual([light, light]);
+    await page.getByRole('button', { name: 'Use the dark theme' }).click();
+    expect(await background('body')).toBe(dark[0]);
   });
 
   test('from the first look to solved', async () => {
@@ -31,9 +69,7 @@ describePages('workspace', () => {
     await see('Stage 2. Pass stage 1 to reveal it.');
     await see('Not run yet. Run checks these 2 visible tests. Submit checks all 3 tests of the stage.');
     await see('// TODO');
-    const colors = page.locator('.view-lines span').evaluateAll((all) => [...new Set(all.filter((e) => e.children.length === 0).map((e) => getComputedStyle(e).color))]);
-    // Text, keywords, comments, strings and numbers, types: the colours of the design and no others.
-    expect((await colors).sort()).toEqual(['rgb(135, 146, 160)', 'rgb(157, 183, 220)', 'rgb(185, 201, 221)', 'rgb(219, 225, 232)', 'rgb(220, 185, 138)']);
+    await expect.poll(() => unknownColors('.view-lines span')).toEqual([]);
 
     await page.keyboard.press('Control+Enter');
     await see('2 failed, 0 passed, 2 visible tests.');

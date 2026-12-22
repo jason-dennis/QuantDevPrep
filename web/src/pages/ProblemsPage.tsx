@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'wouter';
 import type { ProblemList, ProblemRow, ProblemStatus } from '../../../server/api-types.ts';
 import { useApi } from '../api.ts';
@@ -8,6 +8,7 @@ import { Icon, Message, Page, type IconName, type Tone } from '../ui.tsx';
 const STATUS: Record<ProblemStatus, [IconName, Tone]> = {
   'Not started': ['dash', 'muted'], 'In progress': ['right', 'accent'], Solved: ['check', 'ok'], Draft: ['edit', 'muted'],
 };
+const DIFFICULTIES: ProblemRow['difficulty'][] = ['Easy', 'Medium', 'Hard'];
 const NO_FILTERS = { query: '', category: '', difficulty: 'All', status: 'All' };
 
 function countText(all: ProblemRow[], shown: number): string {
@@ -24,19 +25,55 @@ function Row({ problem: p }: { problem: ProblemRow }) {
       <th scope="row" className="problem-title">
         <Link href={p.status === 'Draft' ? `/drafts/${p.id}` : `/problems/${p.id}`}>{p.title}</Link>
       </th>
-      <td className="muted">{p.category}</td>
-      <td>{p.difficulty}</td>
+      <td><span className={`difficulty ${p.difficulty.toLowerCase()}`}>{p.difficulty}</span></td>
       <td>
         <span className="progress">
-          <span className="progress-text">{p.stagesPassed}/{p.stages}</span>
           <span aria-hidden="true" className="segments">
             {Array.from({ length: p.stages }, (_, i) => <span key={i} className={i < p.stagesPassed ? 'on' : ''} />)}
           </span>
+          <span className="muted">{p.stagesPassed}/{p.stages}</span>
         </span>
       </td>
-      <td><span className={`status ${tone}`}><Icon name={icon} size={14} />{p.status}</span></td>
-      <td className="right">{p.lastAttempt ? shortDate(p.lastAttempt) : '–'}</td>
+      <td>
+        <span className={`status ${tone}`}>{p.status !== 'Not started' && <Icon name={icon} size={14} />}{p.status}</span>
+      </td>
+      <td className="right muted">{p.lastAttempt && shortDate(p.lastAttempt)}</td>
     </tr>
+  );
+}
+
+/** One category: its name, and a card with its problems from easy to hard. */
+function Group({ name, all, rows }: { name: string; all: ProblemRow[]; rows: ProblemRow[] }) {
+  const id = useId();
+  const published = all.filter((p) => p.category === name && p.status !== 'Draft');
+  const solved = published.filter((p) => p.status === 'Solved').length;
+  const sorted = rows.filter((p) => p.category === name).sort((a, b) =>
+    DIFFICULTIES.indexOf(a.difficulty) - DIFFICULTIES.indexOf(b.difficulty) || a.title.localeCompare(b.title, 'en'));
+  if (sorted.length === 0) return null;
+  return (
+    <section aria-labelledby={id}>
+      <header className="group-head">
+        <h2 id={id} className="group-name">{name}</h2>
+        {published.length > 0 && (
+          <>
+            <span aria-hidden="true" className="group-bar"><span style={{ width: `${(100 * solved) / published.length}%` }} /></span>
+            <span className="muted">{solved} of {published.length} solved</span>
+          </>
+        )}
+      </header>
+      <div className="group-card">
+        <table className="problems" aria-labelledby={id}>
+          <colgroup><col /><col /><col /><col /><col /></colgroup>
+          <thead className="hidden-text">
+            <tr>
+              <th scope="col">Title</th><th scope="col">Difficulty</th><th scope="col">Stages completed</th>
+              <th scope="col">Status</th><th scope="col">Last attempt</th>
+            </tr>
+          </thead>
+          <tbody>{sorted.map((p) => <Row key={`${p.status === 'Draft'}${p.id}`} problem={p} />)}</tbody>
+        </table>
+      </div>
+    </section>
   );
 }
 
@@ -76,33 +113,23 @@ export function ProblemsPage() {
               </button>
             ))}
           </div>
-          <label className="filter">
-            <span className="label">Difficulty</span>
-            <select className="input" value={filters.difficulty} onChange={(e) => set({ difficulty: e.target.value })}>
-              {['All', 'Easy', 'Medium', 'Hard'].map((o) => <option key={o}>{o}</option>)}
+          <div className="filter-selects">
+            <select className="input" aria-label="Difficulty" value={filters.difficulty} onChange={(e) => set({ difficulty: e.target.value })}>
+              <option value="All">Difficulty</option>
+              {DIFFICULTIES.map((o) => <option key={o}>{o}</option>)}
             </select>
-          </label>
-          <label className="filter">
-            <span className="label">Status</span>
-            <select className="input" value={filters.status} onChange={(e) => set({ status: e.target.value })}>
-              {['All', ...Object.keys(STATUS)].map((o) => <option key={o}>{o}</option>)}
+            <select className="input" aria-label="Status" value={filters.status} onChange={(e) => set({ status: e.target.value })}>
+              <option value="All">Status</option>
+              {Object.keys(STATUS).map((o) => <option key={o}>{o}</option>)}
             </select>
-          </label>
+          </div>
         </div>
       )}
       <div className="scroll">
         {data?.errors.map((text) => <p key={text} className="notice error"><Icon name="warn" tone="error" />{text}</p>)}
         {error && <Message title="The problems could not be loaded"><p className="muted">{error}</p></Message>}
         {rows.length > 0 && (
-          <table className="table problems">
-            <thead>
-              <tr>
-                <th scope="col">Title</th><th scope="col">Category</th><th scope="col">Difficulty</th>
-                <th scope="col">Stages completed</th><th scope="col">Status</th><th scope="col" className="right">Last attempt</th>
-              </tr>
-            </thead>
-            <tbody>{rows.map((p) => <Row key={`${p.status === 'Draft'}${p.id}`} problem={p} />)}</tbody>
-          </table>
+          <div className="groups">{categories.map((name) => <Group key={name} name={name} all={all} rows={rows} />)}</div>
         )}
         {all.length > 0 && rows.length === 0 && (
           <Message title="No problems match these filters">
