@@ -3,7 +3,7 @@
   "id": "expiring-lru-cache",
   "title": "Expiring LRU Cache",
   "category": "Low-latency & Memory",
-  "description": "Loading reference data from the database is slow, so we keep the most useful entries in memory. We begin with the cache everybody knows. Then entries get old, and then some entries turn out to be much bigger than others.",
+  "description": "Loading reference data from the database is slow, so we keep the most useful entries in memory, in a cache. In stage 1, the cache removes the entry that was not used for the longest time. In stage 2, entries can expire. In stage 3, they have different weights, and the cache limits the total weight instead of the number.",
   "difficulty": "Medium",
   "mode": "single",
   "checks": {

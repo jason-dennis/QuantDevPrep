@@ -3,7 +3,7 @@
   "id": "parking-garage",
   "title": "Parking Garage",
   "category": "Classic OOD",
-  "description": "We operate parking garages with several levels. Your job is the software at the barrier: it decides where a vehicle goes, and later what it pays. I care about how you split the responsibilities, because I will keep changing the rules.",
+  "description": "We operate parking garages with several levels. You write the software at the barrier: it decides on which spot a vehicle parks (stage 1), what it pays (stage 2), and tells the signs at the entrance when the garage is full (stage 3). I care about how you split the responsibilities, because I will keep changing the rules.",
   "difficulty": "Medium",
   "mode": "single",
   "checks": {

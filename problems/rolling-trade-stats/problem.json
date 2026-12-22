@@ -3,7 +3,7 @@
   "id": "rolling-trade-stats",
   "title": "Rolling Trade Statistics",
   "category": "Trading",
-  "description": "A strategy asks the same questions thousands of times per second: what was the average price in the last five minutes, how high and how low did we trade? Build a component that knows the answers without looking at every trade again.",
+  "description": "A trading strategy asks the same questions thousands of times per second: what was the average price in the last five minutes, and what were the highest and the lowest price? Build a component that gets every trade and can answer these questions without looking at all the trades again.",
   "difficulty": "Medium",
   "mode": "single",
   "checks": {

@@ -3,7 +3,7 @@
   "id": "spsc-queue",
   "title": "Single-Producer Queue",
   "category": "Concurrency",
-  "description": "One thread reads packets from the network, and one thread makes decisions. Between them is a queue, and every nanosecond counts. Because there is exactly one writer and one reader, it works without any lock. You should be able to justify every memory order you write.",
+  "description": "One thread reads packets from the network, and another thread makes decisions. Between them is a queue with a fixed size, and every nanosecond counts. Because exactly one thread writes and exactly one thread reads, the queue works without any lock, only with atomic variables. You should be able to justify every memory order you write.",
   "difficulty": "Hard",
   "mode": "single",
   "checks": {

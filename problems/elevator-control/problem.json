@@ -3,7 +3,7 @@
   "id": "elevator-control",
   "title": "Elevator Control",
   "category": "Classic OOD",
-  "description": "You write the controller of an elevator. The hardware calls `step()` again and again, and each time you decide one thing: move one floor, open the doors, or do nothing. We start with one car and buttons inside it, and end with a building.",
+  "description": "You write the software that controls an elevator. It gets button presses and decides what the car does next: move one floor, open the doors, or do nothing. In stage 1 there is one car with buttons inside it. Stage 2 adds the buttons in the hallway, and stage 3 a building with several cars.",
   "difficulty": "Medium",
   "mode": "single",
   "checks": {

@@ -3,7 +3,7 @@
   "id": "slot-map",
   "title": "Slot Map",
   "category": "Low-latency & Memory",
-  "description": "Our order gateway keeps many small objects that come and go. Pointers to them are dangerous, because an object can be gone, and hash maps are slow to walk through. Build a container that gives out handles instead: small values that know when their object no longer exists.",
+  "description": "Our order gateway keeps many small objects that come and go. A pointer to such an object is dangerous, because the object may already be gone. Build a container that gives out handles instead: small values that you use to find an object, and that become invalid when the object is removed. Later, the objects have to lie next to each other in memory, and the handles must become smaller.",
   "difficulty": "Medium",
   "mode": "single",
   "checks": {

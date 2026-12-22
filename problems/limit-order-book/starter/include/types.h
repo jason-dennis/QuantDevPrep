@@ -2,15 +2,15 @@
 #include <cstdint>
 
 using OrderId = std::uint64_t;
-using Price = std::int64_t;     // in ticks
-using Quantity = std::int64_t;
+using Price = std::int64_t;     // in ticks, can be negative
+using Quantity = std::int64_t;  // number of shares
 
 enum class Side { Buy, Sell };
 
 struct Order {
-    OrderId id;
+    OrderId id;         // chosen by the sender
     Side side;
-    Price price;
+    Price price;        // the limit: a buyer pays at most, a seller wants at least this
     Quantity quantity;
 };
 

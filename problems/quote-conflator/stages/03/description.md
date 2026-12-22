@@ -1,9 +1,42 @@
-The feed gets its own thread, and the strategy sleeps when there is nothing to do.
+The feed and the strategy now run on different threads. When there is nothing to do, the strategy should sleep until the next update arrives.
 
-# What I need
+# What to build
 
-- All methods can be called from any thread.
-- `wait(std::chrono::milliseconds timeout)` returns the next update. If nothing is waiting, it sleeps until something arrives or the time is over. In the second case it returns `nullopt`.
-- `close()` ends the stream. Later calls of `publish` and `publish_trade` do nothing. Updates that are already waiting can still be read. After that, `wait` returns `nullopt` immediately, even if it is already sleeping.
+All methods, also the older ones, can now be called from any thread at the same time. There can be several feeds. Add two methods:
 
-Waiting must not use the processor. A loop that asks again and again is not acceptable here.
+```
+std::optional<Update> wait(
+    std::chrono::milliseconds timeout)
+void close()
+```
+
+`wait` returns the next update, just like `poll`, but it is ready to wait for it:
+
+- If an update is waiting, it returns it immediately.
+- If nothing is waiting, it sleeps until an update arrives, and returns that one.
+- If nothing has arrived after `timeout`, it returns `nullopt`.
+
+`close` ends the stream, for example at the end of the day:
+
+- After `close`, calls of `publish` and `publish_trade` do nothing.
+- Updates that were already waiting are not lost. `poll` and `wait` still return them, one by one.
+- When nothing is left, `wait` returns `nullopt` immediately and does not sleep.
+- A thread that is sleeping in `wait` while another thread calls `close` wakes up at once and returns `nullopt`.
+
+`poll` never sleeps, as before.
+
+# Example
+
+```
+Thread A                          Thread B
+wait(5s)  ... sleeps
+                                  publish(3, {1, 2})
+          -> symbol 3, {1, 2}
+wait(5s)  ... sleeps
+                                  close()
+          -> nullopt, before the 5s are over
+```
+
+# Not allowed
+
+A sleeping thread must not use the processor. So do not write a loop that asks again and again, with or without short pauses.

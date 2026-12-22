@@ -3,7 +3,7 @@
   "id": "message-throttle",
   "title": "Message Throttle",
   "category": "Concurrency",
-  "description": "The exchange allows us only a certain number of messages in any second. If we send more, it cuts the connection, and that is expensive. Write the component that every order has to pass before it leaves. All times are in nanoseconds and are passed in by the caller.",
+  "description": "The exchange allows us only a certain number of messages in any second. If we send more, it cuts the connection, and that is expensive. Write the component that is asked before every message whether it may be sent. All times are in nanoseconds and are passed in by the caller, so you never read a clock yourself.",
   "difficulty": "Medium",
   "mode": "single",
   "checks": {

@@ -3,7 +3,7 @@
   "id": "limit-order-book",
   "title": "Limit Order Book",
   "category": "Trading",
-  "description": "This is the classic question of trading firms, in four parts. Build the book of one instrument. It has to be correct first and fast second, but choose data structures you will not regret when I add the next requirement.",
+  "description": "An order book is the heart of an exchange. It holds the buy and sell orders of one instrument, for example one share, that are waiting for a partner. In four stages you store orders, match buyers with sellers, and add two special kinds of orders. The book has to be correct first and fast second, but choose data structures you will not regret when I add the next requirement.",
   "difficulty": "Hard",
   "mode": "multi",
   "checks": {

@@ -1,26 +1,58 @@
-Now the feed also sends trades. An old quote is worthless, but an old trade still counts: the strategy needs the total volume. So trades are added up instead of replaced.
+Now the feed also sends trades: somebody bought or sold a quantity at a price. An old quote is worthless, but an old trade still counts, because the strategy needs the total volume. So quotes are replaced as before, but trades are added up.
 
-# What I need
+# What to build
+
+Add `TradeSummary`, change `Update`, and add the method `publish_trade`:
 
 ```
 struct TradeSummary {
-    std::int64_t volume;  // sum of the quantities
-    std::int64_t last;    // newest price
+    // sum of the quantities
+    std::int64_t volume;
+    // price of the newest trade
+    std::int64_t last;
+    // highest price
     std::int64_t high;
+    // lowest price
     std::int64_t low;
 
-    friend bool operator==(const TradeSummary&, const TradeSummary&) = default;
+    friend bool operator==(
+        const TradeSummary&,
+        const TradeSummary&) = default;
 };
 
 struct Update {
     SymbolId symbol;
-    std::optional<Quote> quote;          // set if there was a new quote
-    std::optional<TradeSummary> trades;  // set if there were new trades
+    // empty if there was no new quote
+    std::optional<Quote> quote;
+    // empty if there were no new trades
+    std::optional<TradeSummary> trades;
 };
 
-void publish_trade(SymbolId symbol, std::int64_t price, std::int64_t quantity)
+void publish_trade(SymbolId symbol,
+                   std::int64_t price,
+                   std::int64_t quantity)
 ```
 
-- A symbol waits at most once. Its quote and its trades come out together in one update.
-- The place in the queue is decided by whatever arrived first, a quote or a trade.
-- After `poll`, the summary of this symbol starts again from nothing.
+`publish_trade` adds one trade to the summary of this symbol. The quantity is always positive.
+
+# The rules
+
+- A summary covers all trades of a symbol since `poll` last returned this symbol. After that, it starts again from nothing.
+- A symbol still waits at most once. If it has a new quote and new trades, both come out together in one update. `pending()` counts the symbol once.
+- A symbol starts to wait when its first quote or its first trade arrives, whichever comes first. Everything that arrives later does not change its place.
+
+# Example
+
+```
+publish_trade(1, 100, 5)
+publish(2, {1, 2})
+publish_trade(1, 103, 2)
+publish(1, {99, 101})
+publish_trade(1, 99, 3)
+pending()  -> 2
+poll()     -> symbol 1, quote {99, 101},
+              trades: volume 10, last 99,
+                      high 103, low 99
+poll()     -> symbol 2, quote {1, 2}, no trades
+poll()     -> nullopt
+```

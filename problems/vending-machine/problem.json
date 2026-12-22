@@ -3,7 +3,7 @@
   "id": "vending-machine",
   "title": "Vending Machine",
   "category": "Classic OOD",
-  "description": "Write the software of a snack machine. It sounds easy, and the first version is. Then we run out of coins, and somebody has to empty the machine. All amounts are in cents.",
+  "description": "Write the software of a snack machine. In stage 1 it sells products and gives change from an unlimited supply of coins. In stage 2 it can run out of coins, and in stage 3 a technician takes money out. All amounts are in cents.",
   "difficulty": "Medium",
   "mode": "single",
   "checks": {
