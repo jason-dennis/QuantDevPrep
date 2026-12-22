@@ -41,13 +41,40 @@ const PROBES = {
   asan: 'int main() { int* volatile p = new int[4]{}; delete[] p; volatile int x = p[1]; return x == 5; }\n',
   leaks: '#include <cstdlib>\nvoid* volatile p;\nint main() { p = std::malloc(77); p = nullptr; }\n',
   ubsan: 'int main() { volatile int x = 2147483647; volatile int y = x + 1; return y == 5; }\n',
-  tsan: '#include <thread>\nint x;\nint main() { std::thread a([] { for (int i = 0; i < 9999; ++i) ++x; }); for (int i = 0; i < 9999; ++i) ++x; a.join(); }\n',
+  // A race, and then a thread that really waits: some TSan runtimes crash there.
+  tsan: `#include <condition_variable>
+#include <cstdio>
+#include <mutex>
+#include <thread>
+int x;
+int main() {
+    std::thread a([] { for (int i = 0; i < 9999; ++i) ++x; });
+    for (int i = 0; i < 9999; ++i) ++x;
+    a.join();
+    std::mutex m;
+    std::condition_variable changed;
+    bool waiting = false, go = false;
+    std::thread b([&] {
+        std::unique_lock lock(m);
+        waiting = true;
+        while (!go) changed.wait(lock);
+    });
+    for (bool ready = false; !ready; std::this_thread::yield()) {
+        std::lock_guard lock(m);
+        ready = go = waiting;
+    }
+    changed.notify_one();
+    b.join();
+    std::puts("survived");
+}
+`,
 };
 
 /**
  * A sanitizer counts as available only if it really finds a planted bug.
  * Compiling proves little: with an old toolchain on a newer macOS, for
- * example, sanitizer programs build and then crash before main().
+ * example, sanitizer programs build and then crash before main(). TSan also has
+ * to survive a waiting thread, which g++ 16.2 on Fedora 45 for ARM does not.
  * Returns the reason if the compiler itself does not work, or '' if there is none.
  */
 async function probe(command: string, dir: string): Promise<Toolchain | string> {
@@ -69,10 +96,15 @@ async function probe(command: string, dir: string): Promise<Toolchain | string> 
   };
   /** Newer Linux kernels place memory where older TSan runtimes cannot work. */
   const findTsan = async (): Promise<string[] | null> => {
-    if (await finds('tsan', 'thread', 'data race')) return [];
-    if (process.platform !== 'linux') return null;
-    await run('setarch', ['-R', join(dir, 'tsan')], sanitizerEnvironment(join(dir, 'tsan2-log'), false));
-    return (await readSanitizerLogs(dir, 'tsan2-log')).includes('data race') ? ['setarch', '-R'] : null;
+    if (!await build('tsan', [...SANITIZE_FLAGS, '-fsanitize=thread'])) return null;
+    const program = join(dir, 'tsan');
+    for (const prefix of process.platform === 'linux' ? [[], ['setarch', '-R']] : [[]]) {
+      const log = `tsan-log${prefix.length}`;
+      const [first, ...args] = [...prefix, program];
+      const { stdout } = await run(first!, args, sanitizerEnvironment(join(dir, log), false));
+      if (stdout.includes('survived') && (await readSanitizerLogs(dir, log)).includes('data race')) return prefix;
+    }
+    return null;
   };
 
   const version = await run(command, ['--version']);

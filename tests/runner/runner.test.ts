@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readdirSync, realpathSync, rmSync } from 'node:fs';
+import { mkdtempSync, readdirSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -19,10 +19,12 @@ beforeAll(async () => {
   if (!found.ok) throw new Error(found.message);
   toolchain = found.toolchain;
   console.log(`Testing with ${JSON.stringify(toolchain)}`);
-  // Set in environments where every sanitizer must work, so that a broken
-  // probe cannot quietly turn these tests into "unavailable" checks.
-  if (process.env.QDP_EXPECT_SANITIZERS) {
-    expect(toolchain).toMatchObject({ sanitizers: { asan: true, ubsan: true, tsan: true }, leaks: true });
+  // The sanitizers that must work in this environment, for example "asan,ubsan",
+  // so that a broken probe cannot quietly turn these tests into "unavailable" checks.
+  const expected = process.env.QDP_EXPECT_SANITIZERS?.split(',');
+  if (expected) {
+    const [asan, ubsan, tsan] = ['asan', 'ubsan', 'tsan'].map((name) => expected.includes(name));
+    expect(toolchain).toMatchObject({ sanitizers: { asan, ubsan, tsan }, leaks: true });
   }
 });
 
@@ -224,4 +226,20 @@ test('nothing is left behind', () => {
   // Zombies are finished processes that only wait for the system to collect them.
   const processes = execFileSync('ps', ['-axo', 'stat=,command='], { encoding: 'utf8' }).split('\n');
   expect(processes.filter((p) => p.includes(join(tmpdir(), 'quantdevprep-job-')) && !p.startsWith('Z'))).toEqual([]);
+});
+
+test('TSan is not available if it crashes when a thread waits', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'crashing-tsan-'));
+  writeFileSync(join(dir, 'crash.h'), `#include <condition_variable>
+namespace std { struct crashing { template <class... A> void wait(A&&...) { __builtin_trap(); } void notify_one() {} }; }
+#define condition_variable crashing
+`);
+  // The real compiler, but waiting crashes in its TSan programs.
+  writeFileSync(join(dir, 'c++'), `#!/bin/sh
+case "$*" in *-fsanitize=thread*) set -- "$@" -include '${dir}/crash.h';; esac
+exec ${toolchain.command} "$@"
+`, { mode: 0o755 });
+  const found = await detectToolchain(join(dir, 'c++'));
+  rmSync(dir, { recursive: true });
+  expect(found).toMatchObject({ ok: true, toolchain: { sanitizers: { ...toolchain.sanitizers, tsan: false } } });
 });
