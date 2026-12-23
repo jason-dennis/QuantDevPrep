@@ -91,7 +91,7 @@ def _same(actual, expected):
         result = actual == expected
     except ValueError:  # arrays and Series of different lengths, or with different labels
         return False
-    if hasattr(result, "all"):  # arrays and tables
+    if getattr(result, "ndim", 0) > 0:  # arrays and tables, but not the numpy bool of two single numbers
         return getattr(actual, "shape", None) == getattr(expected, "shape", None) and bool(result.all(axis=None))
     return bool(result)
 

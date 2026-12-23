@@ -106,6 +106,19 @@ def test_equal():
       { name: 'test_equal', status: 'passed' },
     ]);
   });
+
+  test.skipIf(!hasPackages)('check_eq compares single NumPy numbers by value, and arrays also by shape', async () => {
+    const equal = ['np.float64(1.0), 1.0', '1.0, np.float64(1.0)', 'np.int64(3), 3', 'np.bool_(True), True', 'np.int64(3), np.float64(3.0)', 'pd.Series([1, 2]).sum(), 3'];
+    const different = [
+      'np.float64(1.0), 2.0', 'np.bool_(True), False',
+      '1.0, np.array([1.0])', 'np.array([1.0]), 1.0', 'np.float64(1.0), np.array([1.0])', 'pd.Series([1.0]), 1.0',
+      'np.array([1, 1]), np.array([1])', 'np.array([1, 2]), np.array([1, 2, 3])', 'pd.Series([1, 2]), pd.Series([1, 2, 3])',
+      'np.array([]), np.array([1.0])', 'np.array([1.0]), np.array([])', 'np.array([]), np.array([1.0, 2.0])', 'pd.Series([], dtype=float), pd.Series([1.0])',
+    ];
+    const all = [...equal, ...different];
+    const r = await job(spec(`import numpy as np\nimport pandas as pd\nfrom qdp_test import check_eq\n${all.map((c, i) => `\ndef test_${i}():\n    check_eq(${c})\n`).join('')}`));
+    expect(r.tests.map((t, i) => `${all[i]}: ${t.status}, ${t.failures.length}`)).toEqual([...equal.map((c) => `${c}: passed, 0`), ...different.map((c) => `${c}: failed, 1`)]);
+  });
 });
 
 test('Python jobs leave no folders behind', () => {
