@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "small-task",
+  "title": "Small Task",
+  "category": "Low-latency & Memory",
+  "description": "Write your own `std::function` that never asks for memory. In stage 1 the class `Task` stores any function object inside itself and can call it. In stage 2 a task can be moved from one place to another, so it can live in a queue. In stage 3 you make it general: any parameters, any result, any size, and a clear error if something does not fit.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Any function in one type"
+    },
+    {
+      "title": "Tasks that can move"
+    },
+    {
+      "title": "Any function"
+    }
+  ]
+}

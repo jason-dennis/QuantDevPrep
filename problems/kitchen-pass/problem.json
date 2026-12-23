@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "kitchen-pass",
+  "title": "Kitchen Pass",
+  "category": "Concurrency",
+  "description": "Write a queue between threads that has limited space, told as the story of a restaurant. Cooks put dishes on a counter, and waiters take them away. In stage 1 both wait when they have to. In stage 2 the restaurant closes, and nobody may wait forever. In stage 3 waiters have limited patience, and they can carry several dishes at once.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": true,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Cooks and waiters"
+    },
+    {
+      "title": "We are closing"
+    },
+    {
+      "title": "Patience and many hands"
+    }
+  ]
+}

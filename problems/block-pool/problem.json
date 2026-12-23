@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "block-pool",
+  "title": "Block Pool",
+  "category": "Low-latency & Memory",
+  "description": "Write your own memory pool. Asking the system for memory can take a long time, and you never know when. In stage 1 a pool prepares all its memory at the beginning and hands out blocks of equal size. In stage 2 it creates real C++ objects in this memory, and cleans up safely. In stage 3 the pool can grow without moving anything.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Blocks of equal size"
+    },
+    {
+      "title": "Real objects"
+    },
+    {
+      "title": "When it is not enough"
+    }
+  ]
+}

@@ -1,0 +1,31 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-scooter-wallet",
+  "title": "Scooter Wallet",
+  "category": "OA Practice",
+  "description": "Write the wallet of a scooter rental, in four stages like in an online assessment. First customers put money into their account and pay. Then you rank them. Then money is reserved at the beginning of a ride and comes back if it is not needed. At the end, two accounts become one, and you can ask how much money there was in the past.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Add and pay"
+    },
+    {
+      "title": "The best customers"
+    },
+    {
+      "title": "Money for a ride"
+    },
+    {
+      "title": "One customer, two accounts"
+    }
+  ]
+}

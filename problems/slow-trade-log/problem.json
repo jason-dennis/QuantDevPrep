@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "slow-trade-log",
+  "title": "Slow Trade Log",
+  "category": "Refactor & Optimize",
+  "description": "Make a program fast that is right, but far too slow. It reads a log with trades and calculates a few numbers for every symbol. In stage 1 you find out what wastes the time and get rid of it. In stage 2 the log is larger than the memory and comes in pieces. In stage 3 you use several threads and still get exactly the same result.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": true,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Find the waste"
+    },
+    {
+      "title": "Piece by piece"
+    },
+    {
+      "title": "Many hands"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "own-unique-ptr",
+  "title": "Unique Pointer",
+  "category": "C++ Internals",
+  "description": "Write your own `std::unique_ptr`. In stage 1 it owns one object and deletes it at the right moment. In stage 2 you decide how the object is deleted, and this costs no memory. In stage 3 it works with arrays and with base classes. You use this class every day, and in interviews you often have to write it from memory.",
+  "difficulty": "Easy",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "One owner"
+    },
+    {
+      "title": "Your own way to delete"
+    },
+    {
+      "title": "Arrays and base classes"
+    }
+  ]
+}

@@ -1,0 +1,45 @@
+#pragma once
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+#include "device_api.h"
+
+// Opens a device in the constructor and closes it in the destructor.
+class Device {
+public:
+    explicit Device(const std::string& name) : number_(device::open(name)) {
+        if (number_ == kNone) throw std::runtime_error("cannot open " + name);
+    }
+
+    ~Device() { close(); }
+
+    Device(Device&& other) noexcept : number_(std::exchange(other.number_, kNone)) {}
+
+    Device& operator=(Device&& other) noexcept {
+        if (this != &other) {
+            close();
+            number_ = std::exchange(other.number_, kNone);
+        }
+        return *this;
+    }
+
+    // Throws std::runtime_error if it does not work.
+    void write(const std::string& text) {
+        // The device stays open. The destructor will close it.
+        if (!device::write(number_, text)) throw std::runtime_error("cannot write " + text);
+    }
+
+    // Closes the device now. After that, is_open() is false.
+    void close() {
+        if (number_ != kNone) device::close(std::exchange(number_, kNone));
+    }
+
+    bool is_open() const { return number_ != kNone; }
+    int number() const { return number_; }
+
+private:
+    static constexpr int kNone = -1;  // 0 is a normal device
+
+    int number_;
+};

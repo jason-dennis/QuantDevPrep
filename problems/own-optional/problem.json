@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "own-optional",
+  "title": "Optional Value",
+  "category": "C++ Internals",
+  "description": "Write your own `std::optional`: a box that contains a value or nothing. In stage 1 you create and destroy the value inside of the box by hand. In stage 2 the box can be copied and moved, and there are four cases for each assignment. In stage 3 you chain several steps without a single `if`.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "A value or nothing"
+    },
+    {
+      "title": "Copy and move the box"
+    },
+    {
+      "title": "No more if"
+    }
+  ]
+}

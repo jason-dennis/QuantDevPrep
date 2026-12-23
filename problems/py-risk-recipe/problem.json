@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-risk-recipe",
+  "title": "Risk Recipe",
+  "category": "Research",
+  "description": "How risky is a mix of different shares? The answer is in one table, the covariance matrix. In stage 1 you calculate it so that recent days count more, in stage 2 you repair a table that somebody has changed by hand, and in stage 3 you find the mix with the lowest risk and explain where its risk comes from.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Recent days count more"
+    },
+    {
+      "title": "A table that cannot exist"
+    },
+    {
+      "title": "The safest mix"
+    }
+  ]
+}

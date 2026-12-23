@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "undo-editor",
+  "title": "Undo Editor",
+  "category": "Classic OOD",
+  "description": "Write the class `Editor`, the core of a small text editor. In stage 1 you type and erase text at a cursor. In stage 2 the user can undo every change and also redo it. In stage 3 undo feels like in a real editor: it takes back a whole word sequence that was typed at once, and several changes can be one step.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Type and erase"
+    },
+    {
+      "title": "Undo and redo"
+    },
+    {
+      "title": "Undo like a real editor"
+    }
+  ]
+}

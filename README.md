@@ -20,14 +20,14 @@ Most practice sites ask you for one function and then stop. Real design intervie
 
 - **Problems in stages.** You build something small. When it passes, the next requirement appears, and your own code has to survive it.
 - **More than a green tick.** C++ solutions also run with AddressSanitizer and UBSan, and the concurrency problems with ThreadSanitizer. So a data race fails the stage even if all tests pass.
-- **Latency, not only correctness.** Ten of the C++ problems have a benchmark that shows p50, p99 and throughput.
+- **Latency, not only correctness.** 17 of the C++ problems have a benchmark that shows p50, p99 and throughput.
 - **On your own computer.** There is no account and no cloud. After the installation, it works offline.
 
 ## Problems
 
-39 original problems with 121 stages and more than 700 tests. Every stage has a precise statement, and there are hints and a model solution when you are stuck.
+74 original problems with 228 stages and more than 1,200 tests. Every stage has a precise statement, and there are hints and a model solution when you are stuck.
 
-**C++**, 29 problems
+**C++**, 52 problems
 
 | Category | Examples |
 |---|---|
@@ -35,16 +35,18 @@ Most practice sites ask you for one function and then stop. Real design intervie
 | Trading | Limit Order Book, Margin Desk, Quote Conflator |
 | Low-latency & Memory | Slot Map, Small Vector, Frame Reader |
 | Concurrency | Single-Producer Queue, Task Runner, Patient Lock |
+| C++ Internals | Shared Pointer, Variant, Small String |
 | Refactor & Optimize | Slow Trade Archive, Slow Robot Route |
+| Find the Bug | Leaky Devices, Shaky Price Board |
 
-**Python**, 10 problems
+**Python**, 22 problems
 
 | Category | Examples |
 |---|---|
 | Research | Honest Backtest, Regression from Scratch |
 | Time Series | Trades and Quotes, Trades from JSON |
 | Simulation | Monte Carlo Pricer, Stop or Roll |
-| OA Practice | Parcel Lockers |
+| OA Practice | Parcel Lockers, Robot Script |
 | Refactor & Optimize | Slow Factor Report |
 
 The [complete list](problems/README.md) is in the `problems` folder.
@@ -176,7 +178,7 @@ The browser tests need Chrome and are skipped without it. The checks with NumPy 
 | `web/` | The interface: React, Vite and the Monaco editor |
 | `server/` | The API, the database and the runners: Fastify and SQLite |
 | `cpp/`, `python/` | The small test and benchmark libraries that the problems use |
-| `problems/` | The 39 bundled problems |
+| `problems/` | The 74 bundled problems |
 
 ## Licence
 

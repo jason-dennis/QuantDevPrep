@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "own-variant",
+  "title": "Variant",
+  "category": "C++ Internals",
+  "description": "Write your own `std::variant`: one value that has one of several types. In stage 1 you store a value and find out which type it has. In stage 2 it can be copied, moved and assigned. In stage 3 you call the right function for the type that is inside, and the compiler checks that you have not forgotten any.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "One of several types"
+    },
+    {
+      "title": "Copy, move, assign"
+    },
+    {
+      "title": "Visit"
+    }
+  ]
+}

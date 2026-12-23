@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-slow-twin-days",
+  "title": "Slow Twin Days",
+  "category": "Refactor & Optimize",
+  "description": "\"This looks exactly like last March!\" A program compares the last days of a price with all earlier periods and finds the most similar ones. It is right, but it takes hours. In stage 1 you make it fast without changing the result, in stage 2 you find the most similar period for every single day, and in stage 3 you have to do that with little memory.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "The same, but fast"
+    },
+    {
+      "title": "A twin for every period"
+    },
+    {
+      "title": "With little memory"
+    }
+  ]
+}

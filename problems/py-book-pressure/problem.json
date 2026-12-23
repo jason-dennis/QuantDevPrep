@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-book-pressure",
+  "title": "Book Pressure",
+  "category": "Time Series",
+  "description": "An exchange shows how many pieces people want to buy and sell at each price. If many more want to buy, will the price rise? In stage 1 you follow all changes and find the best prices, in stage 2 you measure the pressure of both sides, and in stage 3 you check whether this really says something about the future.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "The best prices"
+    },
+    {
+      "title": "Who pushes harder?"
+    },
+    {
+      "title": "Does it help?"
+    }
+  ]
+}

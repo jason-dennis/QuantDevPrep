@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "flat-map",
+  "title": "Flat Map",
+  "category": "Low-latency & Memory",
+  "description": "Write your own hash map for order numbers. `std::unordered_map` asks for memory for every entry, and its entries are spread all over the memory. In stage 1 you store everything in one array. In stage 2 you remove entries without leaving any garbage behind. In stage 3 the map grows, but never makes anybody wait while it moves all entries at once.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Everything in one array"
+    },
+    {
+      "title": "Remove without a trace"
+    },
+    {
+      "title": "Grow without a pause"
+    }
+  ]
+}

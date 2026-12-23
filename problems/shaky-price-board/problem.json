@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "shaky-price-board",
+  "title": "Shaky Price Board",
+  "category": "Find the Bug",
+  "description": "Repair a class that works on Monday and crashes on Tuesday. It stores the prices of shares, and all its mistakes are about memory that is not there any more. In stage 1 you find them, with the help of the sanitizers. In stage 2 other parts of the program are informed about new prices, and they do unexpected things while they are informed. In stage 3 many threads use the board at the same time.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": true,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Memory that is gone"
+    },
+    {
+      "title": "Listeners do what they want"
+    },
+    {
+      "title": "Many threads"
+    }
+  ]
+}

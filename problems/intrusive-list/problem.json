@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "intrusive-list",
+  "title": "Intrusive List",
+  "category": "C++ Internals",
+  "description": "Write a list that never asks for memory and removes any element at once. The trick: the links are not in the list, but in the elements themselves. In stage 1 you add and remove elements, in stage 2 the list works with all algorithms of the standard library, and in stage 3 an element can be in several lists and leaves them by itself when it is destroyed.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "The links are in the elements"
+    },
+    {
+      "title": "Like every other container"
+    },
+    {
+      "title": "Several lists, and a clean exit"
+    }
+  ]
+}

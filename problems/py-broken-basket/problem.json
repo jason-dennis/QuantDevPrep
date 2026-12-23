@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-broken-basket",
+  "title": "Broken Basket",
+  "category": "Refactor & Optimize",
+  "description": "Repair and clean up somebody else's code. The shopping basket of a small shop looks fine at first sight, but customers complain about strange things. In stage 1 you find and fix the mistakes, in stage 2 you replace a long chain of conditions for discounts, and in stage 3 the shop asks you why a basket costs what it costs.",
+  "difficulty": "Easy",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Find the mistakes"
+    },
+    {
+      "title": "Any discount"
+    },
+    {
+      "title": "The receipt"
+    }
+  ]
+}

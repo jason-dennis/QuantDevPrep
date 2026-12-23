@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "own-shared-ptr",
+  "title": "Shared Pointer",
+  "category": "C++ Internals",
+  "description": "Write your own `std::shared_ptr` and `std::weak_ptr`. In stage 1 several pointers own the same object, and the last one deletes it. In stage 2 there are pointers that only watch and do not own. In stage 3 many threads use the pointers at the same time, and the object is created with a single request for memory.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": true,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Count the owners"
+    },
+    {
+      "title": "Only watch"
+    },
+    {
+      "title": "Many threads, one allocation"
+    }
+  ]
+}

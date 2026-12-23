@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "own-string",
+  "title": "Small String",
+  "category": "C++ Internals",
+  "description": "Write your own `std::string`. In stage 1 it owns a piece of memory and behaves like a normal value. In stage 2 short texts are stored inside of the object itself, without any memory from the heap. This is what every standard library does. In stage 3 you put texts together without copying more than necessary.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "A text that owns its memory"
+    },
+    {
+      "title": "Short texts are free"
+    },
+    {
+      "title": "Put texts together"
+    }
+  ]
+}

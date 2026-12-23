@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-lucky-or-good",
+  "title": "Lucky or Good?",
+  "category": "Research",
+  "description": "A strategy made money last year. Was it good, or just lucky? You answer this by drawing new years out of the old one, again and again. In stage 1 you calculate how uncertain a result is, in stage 2 you take into account that neighboring days belong together, and in stage 3 you judge the best of many strategies fairly.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Draw a new year"
+    },
+    {
+      "title": "Days that belong together"
+    },
+    {
+      "title": "The best of a hundred"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-market-stall",
+  "title": "Market Stall",
+  "category": "Simulation",
+  "description": "You stand at a market and buy and sell the same thing all day. You buy a little cheaper than the true price and sell a little more expensive. In stage 1 you follow one day exactly, in stage 2 you change your prices when you have too much or too little, and in stage 3 you simulate thousands of days to find the best rule.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "One day at the market"
+    },
+    {
+      "title": "Too many apples"
+    },
+    {
+      "title": "Thousands of days"
+    }
+  ]
+}

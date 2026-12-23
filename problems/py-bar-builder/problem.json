@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-bar-builder",
+  "title": "Bar Builder",
+  "category": "Time Series",
+  "description": "Turn millions of single trades into bars, the little candles that you see on every trading screen. In stage 1 each bar stands for a fixed time. In stage 2 there are trading hours, and minutes without trades get a bar too. In stage 3 a bar does not end after some time, but after a certain number of pieces.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "One bar for each period"
+    },
+    {
+      "title": "Trading hours and quiet minutes"
+    },
+    {
+      "title": "Bars by volume"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "museum-room",
+  "title": "Museum Room",
+  "category": "Concurrency",
+  "description": "Write a reader-writer lock, told as the story of a museum. Many visitors can be in a room at the same time, but a cleaner needs the room alone. In stage 1 you build the basic lock. In stage 2 you make it fair, so that neither visitors nor cleaners wait forever. In stage 3 people give up after some time, and nobody else may suffer from that.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": true,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Many visitors or one cleaner"
+    },
+    {
+      "title": "Nobody waits forever"
+    },
+    {
+      "title": "People who give up"
+    }
+  ]
+}

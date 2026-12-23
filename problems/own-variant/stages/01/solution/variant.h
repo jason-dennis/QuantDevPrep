@@ -1,0 +1,121 @@
+#pragma once
+#include <algorithm>
+#include <cstddef>
+#include <new>
+#include <tuple>
+#include <type_traits>
+#include <utility>
+#include <variant>
+
+namespace detail {
+
+// The position of T in the list
+template <class T, class... Types>
+constexpr std::size_t index_of() {
+    constexpr bool same[] = {std::is_same_v<T, Types>...};
+    std::size_t i = 0;
+    while (!same[i]) ++i;
+    return i;
+}
+
+template <class T, class... Types>
+inline constexpr bool is_one_of = (std::is_same_v<T, Types> || ...);
+
+}  // namespace detail
+
+// All types are different.
+template <class... Types>
+class Variant {
+    using First = std::tuple_element_t<0, std::tuple<Types...>>;
+
+public:
+    Variant() { create<First>(); }
+
+    template <class T>
+        requires detail::is_one_of<std::remove_cvref_t<T>, Types...>
+    Variant(T&& value) {
+        create<std::remove_cvref_t<T>>(std::forward<T>(value));
+    }
+
+    ~Variant() { destroy(); }
+
+    Variant(const Variant&) = delete;
+    Variant& operator=(const Variant&) = delete;
+
+    // Which of the types is inside, beginning with 0
+    std::size_t index() const { return index_; }
+
+    // Destroys the old value and creates a new one.
+    template <class T, class... Args>
+        requires detail::is_one_of<T, Types...>
+    T& emplace(Args&&... args) {
+        destroy();
+        index_ = kNothing;
+        create<T>(std::forward<Args>(args)...);
+        return as<T>();
+    }
+
+    // The value, if this is the right type
+    template <class T>
+    T& as() {
+        return *std::launder(reinterpret_cast<T*>(storage_));
+    }
+    template <class T>
+    const T& as() const {
+        return *std::launder(reinterpret_cast<const T*>(storage_));
+    }
+
+    // Calls function with the value in its real type.
+    template <class F>
+    void with_value(F&& function) {
+        static_cast<void>(((index_ == detail::index_of<Types, Types...>() ? (static_cast<void>(function(as<Types>())), true) : false) || ...));
+    }
+    template <class F>
+    void with_value(F&& function) const {
+        static_cast<void>(((index_ == detail::index_of<Types, Types...>() ? (static_cast<void>(function(as<Types>())), true) : false) || ...));
+    }
+
+private:
+    static constexpr std::size_t kNothing = static_cast<std::size_t>(-1);
+
+    template <class T, class... Args>
+    void create(Args&&... args) {
+        ::new (static_cast<void*>(storage_)) T(std::forward<Args>(args)...);
+        index_ = detail::index_of<T, Types...>();
+    }
+
+    void destroy() {
+        with_value([]<class T>(T& value) { value.~T(); });
+    }
+
+    alignas(Types...) std::byte storage_[std::max({sizeof(Types)...})];
+    std::size_t index_ = 0;
+};
+
+template <class T, class... Types>
+bool holds(const Variant<Types...>& variant) {
+    static_assert(detail::is_one_of<T, Types...>);
+    return variant.index() == detail::index_of<T, Types...>();
+}
+
+// The address of the value, or nullptr if another type is inside
+template <class T, class... Types>
+T* get_if(Variant<Types...>& variant) {
+    return holds<T>(variant) ? &variant.template as<T>() : nullptr;
+}
+template <class T, class... Types>
+const T* get_if(const Variant<Types...>& variant) {
+    return holds<T>(variant) ? &variant.template as<T>() : nullptr;
+}
+
+// The value. Throws std::bad_variant_access if another type is inside.
+template <class T, class... Types>
+T& get(Variant<Types...>& variant) {
+    if (T* value = get_if<T>(variant)) return *value;
+    throw std::bad_variant_access();
+}
+template <class T, class... Types>
+const T& get(const Variant<Types...>& variant) {
+    if (const T* value = get_if<T>(variant)) return *value;
+    throw std::bad_variant_access();
+}

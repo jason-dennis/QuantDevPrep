@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "tangled-fee",
+  "title": "Tangled Shipping Fee",
+  "category": "Refactor & Optimize",
+  "description": "Take over an old function that nobody wants to touch. It calculates the fee for sending a parcel, it works, and it is a knot of conditions. In stage 1 you untie it, so that every part of the fee can be explained to the customer. In stage 2 the prices of the countries become data. In stage 3 other people can add and remove steps without touching your code.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Untie the knot"
+    },
+    {
+      "title": "Prices are data"
+    },
+    {
+      "title": "Steps from outside"
+    }
+  ]
+}

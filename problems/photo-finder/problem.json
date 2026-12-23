@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "photo-finder",
+  "title": "Photo Finder",
+  "category": "Classic OOD",
+  "description": "Write the search of a photo archive. In stage 1 there are single conditions, such as \"larger than 1 MB\" or \"has the tag beach\". In stage 2 conditions can be combined with and, or and not, as deep as you like. In stage 3 the user types the whole search as one line of text, and you turn it into the same objects.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Single conditions"
+    },
+    {
+      "title": "Combine them"
+    },
+    {
+      "title": "One line of text"
+    }
+  ]
+}

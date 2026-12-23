@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-robot-script",
+  "title": "Robot Script",
+  "category": "OA Practice",
+  "description": "Write an interpreter for a tiny programming language that controls a robot. In stage 1 it can calculate and say something. In stage 2 it can jump to other lines, so there are loops, and some of them never end. In stage 3 there are functions, and every mistake is reported with its line.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Calculate and speak"
+    },
+    {
+      "title": "Jump"
+    },
+    {
+      "title": "Functions and mistakes"
+    }
+  ]
+}

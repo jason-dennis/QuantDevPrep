@@ -1,0 +1,31 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-greenhouse-memory",
+  "title": "Greenhouse Memory",
+  "category": "OA Practice",
+  "description": "Write a small database for the settings of a greenhouse, in four stages like in an online assessment. First you store and read values, then you search in them, then values can expire, and at the end you can save everything and go back to an old state.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Store and read"
+    },
+    {
+      "title": "Search"
+    },
+    {
+      "title": "Not forever"
+    },
+    {
+      "title": "Go back"
+    }
+  ]
+}

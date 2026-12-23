@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "price-screen",
+  "title": "Price Screen",
+  "category": "Concurrency",
+  "description": "One thread writes prices, and many threads read them. The writer must never wait for a reader. In stage 1 readers get the newest value and never see half of it. In stage 2 a reader can ask whether there is anything new. In stage 3 readers want every single message, and somebody who is too slow is told how many they have missed.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": true,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Never half a value"
+    },
+    {
+      "title": "Is there anything new?"
+    },
+    {
+      "title": "Every message counts"
+    }
+  ]
+}

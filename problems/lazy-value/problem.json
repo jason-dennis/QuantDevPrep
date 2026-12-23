@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "lazy-value",
+  "title": "Lazy Value",
+  "category": "C++ Internals",
+  "description": "Write a box that creates its value only when somebody needs it for the first time. This is the core of every thread-safe singleton. In stage 1 there is only one thread, in stage 2 many threads ask at the same time and the value is still created only once, and in stage 3 the value can be thrown away and created again while others still use it.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": true,
+    "benchmark": true
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Only when it is needed"
+    },
+    {
+      "title": "Many threads ask"
+    },
+    {
+      "title": "Throw it away"
+    }
+  ]
+}

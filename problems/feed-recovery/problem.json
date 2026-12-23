@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "feed-recovery",
+  "title": "Feed Recovery",
+  "category": "Trading",
+  "description": "Write the class `FeedRecovery`, which makes a reliable stream out of an unreliable one. An exchange sends its messages over a fast network connection that can lose packets, send them twice or deliver them in the wrong order. In stage 1 you put them back into order, in stage 2 you ask for lost messages again, and in stage 3 you give up on them and continue from a snapshot.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "The right order"
+    },
+    {
+      "title": "Ask again"
+    },
+    {
+      "title": "Start again from a snapshot"
+    }
+  ]
+}

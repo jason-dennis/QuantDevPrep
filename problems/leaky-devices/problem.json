@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "leaky-devices",
+  "title": "Leaky Devices",
+  "category": "Find the Bug",
+  "description": "Find the mistakes in a class that somebody else has written. It opens and closes devices, and after a few hours the program always stops, because no device can be opened any more. In stage 1 you repair the class for one device, in stage 2 the code that works with two of them, and in stage 3 you write a small tool that makes such mistakes almost impossible.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "One device"
+    },
+    {
+      "title": "When something goes wrong in the middle"
+    },
+    {
+      "title": "At the end of the block"
+    }
+  ]
+}

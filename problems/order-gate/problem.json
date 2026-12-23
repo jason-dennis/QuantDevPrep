@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "order-gate",
+  "title": "Order Gate",
+  "category": "Trading",
+  "description": "Write the class `OrderGate`, the last check before an order leaves the company. A program with a bug can lose a fortune within seconds, so every order has to pass here first. In stage 1 you check single orders, in stage 2 you make sure that the position can never become too large, and in stage 3 you limit the speed and stop a strategy that has gone mad.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "One order"
+    },
+    {
+      "title": "The worst case"
+    },
+    {
+      "title": "Too fast, or gone mad"
+    }
+  ]
+}

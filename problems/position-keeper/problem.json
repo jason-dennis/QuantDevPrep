@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "position-keeper",
+  "title": "Position Keeper",
+  "category": "Trading",
+  "description": "Write the class `PositionKeeper`, which knows what a trader owns and how much money they have made. In stage 1 you follow the trades of each symbol and calculate the profit of everything that was closed. In stage 2 you add the profit of what is still open, for changing prices and thousands of symbols. In stage 3 the exchange cancels a trade from the past. All prices are whole cents.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "First in, first out"
+    },
+    {
+      "title": "What is it worth now?"
+    },
+    {
+      "title": "That trade never happened"
+    }
+  ]
+}

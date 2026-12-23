@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-pair-hunter",
+  "title": "Pair Hunter",
+  "category": "Research",
+  "description": "Test a classic trading idea: two shares that usually move together. If they drift apart, one buys the cheap one and sells the expensive one. In stage 1 you find out how the two are related, in stage 2 you measure for every day how unusual the distance is, without looking into the future, and in stage 3 you turn this into positions.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "The best line"
+    },
+    {
+      "title": "How unusual is today?"
+    },
+    {
+      "title": "Buy and sell the pair"
+    }
+  ]
+}

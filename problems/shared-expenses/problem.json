@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "shared-expenses",
+  "title": "Shared Expenses",
+  "category": "Classic OOD",
+  "description": "Write the class `Wallet`, which keeps track of who owes money to whom on a trip with friends. In stage 1 one person pays and everybody shares the cost equally. In stage 2 there are other ways to divide the cost, and it must be easy to add more. In stage 3 you find a short list of payments that clears all debts. All amounts are in cents.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Equal shares"
+    },
+    {
+      "title": "Other ways to divide"
+    },
+    {
+      "title": "Clear all debts"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-reach-the-goal",
+  "title": "Reach the Goal",
+  "category": "Simulation",
+  "description": "You have 30 coins and need 100. You can bet on a coin that is not quite fair. In stage 1 you simulate a plan and say how exact your result is, in stage 2 you calculate the chance exactly without any random numbers, and in stage 3 you find the best possible plan, also if you have only a few rounds.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Just try it"
+    },
+    {
+      "title": "Without luck"
+    },
+    {
+      "title": "The best plan"
+    }
+  ]
+}
