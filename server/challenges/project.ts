@@ -75,7 +75,7 @@ export class Project {
   /** Contains the market and the strategy next to each other. */
   readonly root: string;
   readonly cwd: string;
-  private build: CppBuild | null = null;
+  private program = '';
   private runs = 0;
 
   private constructor(readonly tools: Tools, readonly limits: Limits, readonly temp: string) {
@@ -115,15 +115,16 @@ export class Project {
       const { root, cwd, temp, clean, limits } = this;
       return checkSyntax(this.tools.python, { root, cwd, temp, clean, timeoutMs: limits.compileMs, outputBytes: limits.outputBytes });
     }
-    this.build = await this.buildCpp(this.tools.toolchain, 'score', ['-O2', '-Wall', '-Wextra']);
-    return this.build;
+    const { program, ...result } = await this.buildCpp(this.tools.toolchain, 'score', ['-O2', '-Wall', '-Wextra']);
+    this.program = program;
+    return result;
   }
 
   /** Runs all days in one process. Needs compile() first. */
   async run(seeds: number[], seconds: number): Promise<DaysResult> {
     const path = join(this.temp, `days-${this.runs++}.jsonl`);
     const [program, ...args] = this.tools.language === 'python'
-      ? [this.tools.python.command, ...PYTHON_OPTIONS, join(PYTHON_PROGRAMS, 'run_score.py'), this.root] : [this.build!.program];
+      ? [this.tools.python.command, ...PYTHON_OPTIONS, join(PYTHON_PROGRAMS, 'run_score.py'), this.root] : [this.program];
     const run = await runProcess(program!, [...args, path, ...seeds.map(String)], { cwd: this.cwd, timeoutMs: seconds * 1000, outputBytes: this.limits.outputBytes });
     if (run.startError) throw new Error(`The strategy could not be started: ${run.startError}`);
     const lines = await readResults(path) as Record<string, unknown>[];
