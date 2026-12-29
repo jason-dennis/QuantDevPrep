@@ -13,10 +13,12 @@ interface EditorProps {
   /** Scrolls to a line. A new object scrolls again. */
   target: { path: string; line: number } | null;
   onEdit: (path: string, content: string) => void;
+  /** Replaces the text of a file, as one step that can be undone. A new object replaces it again. */
+  replacement?: { path: string; content: string } | null;
 }
 
 /** One Monaco editor with a model per file, so every file keeps its own undo history. */
-export function Editor({ language, files, path, marks, target, onEdit }: EditorProps) {
+export function Editor({ language, files, path, marks, target, onEdit, replacement = null }: EditorProps) {
   const host = useRef<HTMLDivElement>(null);
   const editor = useRef<monaco.editor.IStandaloneCodeEditor>(null);
   const models = useRef(new Map<string, monaco.editor.ITextModel>());
@@ -91,6 +93,14 @@ export function Editor({ language, files, path, marks, target, onEdit }: EditorP
     editor.current!.revealLineInCenterIfOutsideViewport(target.line);
     editor.current!.focus();
   }, [target, path]);
+
+  useEffect(() => {
+    const model = replacement && models.current.get(replacement.path);
+    if (!model) return;
+    model.pushStackElement();
+    model.pushEditOperations([], [{ range: model.getFullModelRange(), text: replacement.content }], () => null);
+    model.pushStackElement();
+  }, [replacement]);
 
   return <div ref={host} className="editor-host" />;
 }

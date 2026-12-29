@@ -13,10 +13,12 @@ import { DashboardPage } from './pages/DashboardPage.tsx';
 import { ProblemsPage } from './pages/ProblemsPage.tsx';
 import { ReviewPage } from './pages/ReviewPage.tsx';
 import { SubmissionsPage } from './pages/SubmissionsPage.tsx';
+import { TradingPage } from './trading/TradingPage.tsx';
 import { Message, Page } from './ui.tsx';
 
 // The editor is large, and only a few pages need it.
 const WorkspacePage = lazy(() => import('./workspace/WorkspacePage.tsx'));
+const ChallengePage = lazy(() => import('./trading/ChallengePage.tsx'));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
@@ -28,6 +30,8 @@ createRoot(document.getElementById('root')!).render(
       <Route path="/dashboard" component={DashboardPage} />
       <Route path="/submissions/:id?">{({ id }) => <SubmissionsPage id={id} />}</Route>
       <Route path="/problems/:id">{({ id }) => <Suspense><WorkspacePage key={id} id={id} /></Suspense>}</Route>
+      <Route path="/trading" component={TradingPage} />
+      <Route path="/trading/:id">{({ id }) => <Suspense><ChallengePage key={id} id={id} /></Suspense>}</Route>
       <Route>
         <Page section={null} title="Page not found">
           <Message title="There is nothing at this address"><Link className="button" href="/problems">Go to problems</Link></Message>

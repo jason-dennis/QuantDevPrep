@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Link } from 'wouter';
 import type { Language, ProgressEvent, SanitizerName, StepName } from '../../server/api-types.ts';
 import { useTitle } from './api.ts';
@@ -19,6 +19,7 @@ const ICONS = {
   spin: 'M8 2a6 6 0 1 1-6 6',
   dashboard: 'M2.5 2.5h4.5v5H2.5zM9 2.5h4.5v3H9zM9 7.5h4.5v6H9zM2.5 9.5H7v4H2.5z',
   list: 'M2.5 4h1M2.5 8h1M2.5 12h1M6 4h7.5M6 8h7.5M6 12h7.5',
+  chart: 'M2.5 2.5v11h11M5 10.5l2.5-3.5 2.2 1.8 3.8-5.3',
   history: 'M8 2.5a5.5 5.5 0 1 1-5.2 3.6M2.5 2.8v3.4h3.4M8 5v3.3l2.2 1.4',
   panel: 'M2.5 3h11v10h-11zM6 3v10',
   sun: 'M8 5.2a2.8 2.8 0 1 1 0 5.6a2.8 2.8 0 0 1 0-5.6M8 1.5v1.2M8 13.3v1.2M1.5 8h1.2M13.3 8h1.2M3.4 3.4l.9.9M11.7 11.7l.9.9M12.6 3.4l-.9.9M4.3 11.7l-.9.9',
@@ -37,10 +38,11 @@ export function Icon({ name, size = 16, tone }: { name: IconName; size?: number;
 
 export const SANITIZER_LABELS: Record<SanitizerName, string> = { asan: 'ASan', ubsan: 'UBSan', tsan: 'TSan' };
 
-export type Section = 'dashboard' | 'problems' | 'submissions' | 'add';
+export type Section = 'dashboard' | 'problems' | 'trading' | 'submissions' | 'add';
 const SECTIONS: { id: Section; label: string; href: string; icon: IconName }[] = [
   { id: 'dashboard', label: 'Dashboard', href: '/dashboard', icon: 'dashboard' },
   { id: 'problems', label: 'Problems', href: '/problems', icon: 'list' },
+  { id: 'trading', label: 'Trading', href: '/trading', icon: 'chart' },
   { id: 'submissions', label: 'Submissions', href: '/submissions', icon: 'history' },
   { id: 'add', label: 'Add problem', href: '/add', icon: 'plus' },
 ];
@@ -102,6 +104,24 @@ export function Page({ section, title, collapsed = false, before, note, actions,
 /** A centred message for empty lists and errors. */
 export function Message({ title, children, tall = false }: { title: string; children?: ReactNode; tall?: boolean }) {
   return <div className={`message ${tall ? 'tall' : ''}`}><h2>{title}</h2>{children}</div>;
+}
+
+/** A question in front of the page. Escape and the second button close it. */
+export function Ask({ title, confirm, onConfirm, onClose, children }: {
+  title: string; confirm: string; onConfirm: () => void; onClose: () => void; children: ReactNode;
+}) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  useEffect(() => { if (!dialog.current!.open) dialog.current!.showModal(); }, []);
+  return (
+    <dialog ref={dialog} className="ask-dialog" aria-label={title} onClose={onClose}>
+      <h2>{title}</h2>
+      {children}
+      <div className="buttons">
+        <button type="button" className="button primary" onClick={() => { onClose(); onConfirm(); }}>{confirm}</button>
+        <button type="button" className="button" onClick={onClose}>Cancel</button>
+      </div>
+    </dialog>
+  );
 }
 
 export interface TabItem<T extends string> {

@@ -124,7 +124,7 @@ function TestsTab({ view, kind, result }: { view: WorkspaceView; kind: 'run' | '
   );
 }
 
-function CompilerTab({ python, result, onOpen }: { python: boolean; result: FinishedRun | null; onOpen: (path: string, line: number) => void }) {
+export function CompilerTab({ python, result, onOpen }: { python: boolean; result: Pick<FinishedRun, 'compile'> | null; onOpen: (path: string, line: number) => void }) {
   if (!result) return <div className="result-text">{python ? 'Nothing checked yet.' : 'Nothing compiled yet.'}</div>;
   const { diagnostics, command } = result.compile;
   if (diagnostics.length === 0) return <div className="result-text">{python ? 'No syntax errors. Checked with' : 'No errors or warnings. Built with'} {command}.</div>;
@@ -157,9 +157,11 @@ export function sanitizerStatus({ status, reports }: SanitizerResult): [string, 
   }
 }
 
-function SanitizersTab({ result }: { result: FinishedRun | null }) {
-  const names = Object.keys(SANITIZER_LABELS) as SanitizerName[];
-  const results = names.map((name) => ({ name, s: result?.sanitizers?.[name] ?? { status: 'not_run' as const, reports: [], message: '' } }));
+/** `incomplete` says what could not be checked. */
+export function SanitizersTab({ sanitizers, names = Object.keys(SANITIZER_LABELS) as SanitizerName[], incomplete }: {
+  sanitizers: Partial<Record<SanitizerName, SanitizerResult>> | undefined; names?: SanitizerName[]; incomplete?: string;
+}) {
+  const results = names.map((name) => ({ name, s: sanitizers?.[name] ?? { status: 'not_run' as const, reports: [], message: '' } }));
   const report = (s: SanitizerResult): string => [
     s.status === 'incomplete' || s.status === 'partial' || s.reports.length > 0 ? s.message : '',
     ...s.reports.map((r) => `${r.text}\n\nSeen in: ${r.tests.join(', ')}`),
@@ -172,7 +174,7 @@ function SanitizersTab({ result }: { result: FinishedRun | null }) {
       <div key={name} className="result-item">
         <button type="button" className="sanitizer-row" disabled={!text} aria-expanded={text ? open === name : undefined} onClick={() => setOpen(open === name ? null : name)}>
           <Icon name={icon} tone={tone} /><span className="sanitizer-name">{SANITIZER_LABELS[name]}</span><span className="sanitizer-text">{SANITIZER_TEXT[name]}</span>
-          <span className={`sanitizer-status ${tone}`}>{label}</span>{text && <Icon name={open === name ? 'down' : 'right'} size={14} tone="muted" />}
+          <span className={`sanitizer-status ${tone}`}>{s.status === 'incomplete' && incomplete ? incomplete : label}</span>{text && <Icon name={open === name ? 'down' : 'right'} size={14} tone="muted" />}
         </button>
         {open === name && text && <pre className="sanitizer-report">{text}</pre>}
       </div>
@@ -289,7 +291,7 @@ export function Results({ view, run, tab, onTab, onOpen }: {
           : run?.step === 'error' ? <div className="result-text"><span className="error">{run.message}</span></div>
             : tab === 'tests' ? <TestsTab key={id} view={view} kind={run?.kind ?? null} result={result} />
               : tab === 'compiler' ? <CompilerTab python={python} result={result} onOpen={onOpen} />
-                : tab === 'sanitizers' ? <SanitizersTab key={id} result={result} />
+                : tab === 'sanitizers' ? <SanitizersTab key={id} sanitizers={result?.sanitizers} />
                   : <BenchmarkTab view={view} result={result} />}
       </div>
     </>

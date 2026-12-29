@@ -30,3 +30,15 @@ export function throughput(ops: number): string {
   const [value, unit] = ops >= 1e6 ? [ops / 1e6, 'M '] : ops >= 1e3 ? [ops / 1e3, 'k '] : [ops, ''];
   return `${value.toLocaleString('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${unit}ops/s`;
 }
+
+/** 104.3, 100, 0 */
+export const points = (n: number): string => n.toLocaleString('en', { maximumFractionDigits: 1 });
+
+/** Results of strategies: 4,657.96 or -0.0123, and never -0. `digits` makes a column of a table even. */
+export function amount(n: number, digits?: number): string {
+  const most = digits ?? (Math.abs(n) < 1 ? 4 : 2);
+  return (Number(n.toFixed(most)) || 0).toLocaleString('en', { minimumFractionDigits: digits ?? 0, maximumFractionDigits: most });
+}
+
+/** 0.46 s */
+export const seconds = (ms: number): string => `${(ms / 1000).toFixed(ms < 9995 ? 2 : 1)} s`;

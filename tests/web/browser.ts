@@ -1,5 +1,6 @@
 import { chromium, type Browser, type Page } from 'playwright-core';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect } from 'vitest';
+import type { LoadedChallenges } from '../../server/challenges/load.ts';
 import type { PythonResult } from '../../server/runner/python.ts';
 import { detectToolchain, type ToolchainResult } from '../../server/runner/toolchain.ts';
 import { findPython } from '../python.ts';
@@ -21,7 +22,7 @@ export const open = (path: string) => page.goto(`http://localhost:${server.port}
 export const see = (text: string | RegExp) => page.getByText(text).first().waitFor({ timeout: 90_000 });
 
 /** Tests with a fresh server, data folder and browser profile each. */
-export function describePages(name: string, tests: () => void): void {
+export function describePages(name: string, tests: () => void, challenges?: LoadedChallenges): void {
   describe.skipIf(!browser)(name, () => {
     let toolchain: Promise<ToolchainResult>;
     let problems: string[];
@@ -32,7 +33,7 @@ export function describePages(name: string, tests: () => void): void {
     });
     beforeEach(async () => {
       pythonAnswer = findPython;
-      server = await testServer(toolchain, undefined, () => pythonAnswer());
+      server = await testServer(toolchain, undefined, () => pythonAnswer(), challenges);
       await server.app.listen({ port: server.port, host: '127.0.0.1' });
       const context = await browser!.newContext({ viewport: { width: 1440, height: 900 } });
       problems = [];
