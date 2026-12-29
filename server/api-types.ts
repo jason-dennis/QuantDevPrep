@@ -3,6 +3,11 @@ import type { Manifest } from './problems/format.ts';
 import type { BenchResult, Language, SanitizerName, SanitizerResult, SanitizerStatus, TestStatus } from './runner/types.ts';
 import type { RunDiagnostic } from './workspace/view.ts';
 
+export type {
+  ChallengeList, ChallengeRow, ChallengeRunState, ChallengeView, PracticeResult, ScoredResult, ScoredRow,
+} from './challenges/challenges.ts';
+export type { SetName } from './challenges/format.ts';
+export type { DaySanitizers } from './challenges/run.ts';
 export type { ImportState } from './problems/import.ts';
 export type { RunDiagnostic, RunFailure, RunTest } from './workspace/view.ts';
 export type {

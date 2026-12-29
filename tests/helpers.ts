@@ -3,6 +3,7 @@ import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../server/app.ts';
+import type { LoadedChallenges } from '../server/challenges/load.ts';
 import { openDatabase, type Db } from '../server/db.ts';
 import { parseProblem, type Problem } from '../server/problems/format.ts';
 import { ProblemStore } from '../server/problems/store.ts';
@@ -48,13 +49,14 @@ export function addSubmission(db: Db, change: Change = {}): number {
 export async function testServer(
   toolchain: Promise<ToolchainResult>, bundled = new Map<string, Problem>(),
   python: () => Promise<PythonResult> = () => Promise.resolve({ ok: false, message: 'No Python for problems' }),
+  challenges?: LoadedChallenges,
 ) {
   const dataDir = await mkdtemp(join(tmpdir(), 'quantdevprep-data-'));
   const db = openDatabase(dataDir);
   const store = new ProblemStore(dataDir, db, bundled);
   await store.open();
   const port = await freePort();
-  const app = buildApp({ db, store, toolchain, python, port });
+  const app = buildApp({ db, store, toolchain, python, port, ...(challenges ? { challenges } : {}) });
   /** Saves a variation of the dummy problem without running its code. */
   const addDraft = async (change: Partial<ReturnType<typeof dummyManifest>>): Promise<void> => {
     const files = new Map(Object.entries({ ...dummyFiles(), 'problem.json': JSON.stringify({ ...dummyManifest(), ...change }) }));

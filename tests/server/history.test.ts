@@ -114,7 +114,8 @@ test('a database from before Python keeps everything, as C++', async () => {
     addSubmission(old, { files: { 'a.cpp': 'mine' } });
     old.exec(`INSERT INTO notes VALUES ('dummy-add', 'My note', '{}', 'now'); INSERT INTO code VALUES ('dummy-add', 'a.cpp', 'mine', 'now');
       INSERT INTO activity (created_at, kind, problem_id, problem_title) VALUES ('now', 'solved', 'dummy-add', 'Dummy Add');
-      ALTER TABLE submissions DROP COLUMN language; ALTER TABLE activity DROP COLUMN language; PRAGMA user_version = 1`);
+      ALTER TABLE submissions DROP COLUMN language; ALTER TABLE activity DROP COLUMN language;
+      DROP TABLE challenge_code; DROP TABLE challenge_hints; DROP TABLE challenge_runs; PRAGMA user_version = 1`);
     const all = (db: typeof old) => Object.fromEntries(['submissions', 'activity', 'notes', 'code'].map((t) => [t, db.prepare(`SELECT * FROM ${t}`).all() as object[]]));
     const before = all(old);
     old.close();

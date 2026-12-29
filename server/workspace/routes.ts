@@ -3,8 +3,8 @@ import type { JobKind } from '../runner/types.ts';
 import type { Notes, Workspaces } from './workspace.ts';
 
 const id = { type: 'string', pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 64 };
-const params = { type: 'object', properties: { id } };
-const object = (properties: Record<string, object>) =>
+export const params = { type: 'object', properties: { id } };
+export const object = (properties: Record<string, object>) =>
   ({ type: 'object', required: Object.keys(properties), additionalProperties: false, properties });
 const files = { type: 'object', maxProperties: 500, additionalProperties: { type: 'string' } };
 const stage = { type: 'integer', minimum: 1, maximum: 99 };
@@ -22,9 +22,12 @@ const notes = object({
   }),
 });
 
+/** Sends every new state to the browser. */
+export type Stream = <T>(reply: FastifyReply, source: { state: T; subscribe(listener: (state: T) => void): () => void }, isFinal: (state: T) => boolean) => void;
+
 export function workspaceRoutes(
   app: FastifyInstance, workspaces: Workspaces,
-  stream: <T>(reply: FastifyReply, source: { state: T; subscribe(listener: (state: T) => void): () => void }, isFinal: (state: T) => boolean) => void,
+  stream: Stream,
 ): void {
   type Id = { Params: { id: string } };
   app.get<Id>('/api/problems/:id', { schema: { params } }, ({ params: p }) => workspaces.view(p.id));

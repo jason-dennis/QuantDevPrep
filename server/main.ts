@@ -2,8 +2,9 @@ import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.ts';
+import { loadChallenges } from './challenges/load.ts';
 import { openDatabase } from './db.ts';
-import { bundledDir, defaultDataDir } from './paths.ts';
+import { bundledDir, challengesDir, defaultDataDir } from './paths.ts';
 import { formatIssues, loadBundled } from './problems/bundled.ts';
 import { ProblemStore } from './problems/store.ts';
 import { pythonFinder } from './runner/python.ts';
@@ -18,11 +19,12 @@ async function main(): Promise<void> {
   const dataDir = defaultDataDir();
   const db = openDatabase(dataDir);
   const { problems, skipped } = await loadBundled(bundledDir());
+  const challenges = await loadChallenges(challengesDir());
   const store = new ProblemStore(dataDir, db, problems);
   await store.open();
   const toolchain = detectToolchain();
   const python = pythonFinder();
-  const app = buildApp({ db, store, toolchain, python, port });
+  const app = buildApp({ db, store, challenges, toolchain, python, port });
 
   let closing = false;
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
@@ -40,9 +42,12 @@ async function main(): Promise<void> {
     if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error;
     throw new Error(`Port ${port} is already in use. Is QuantDevPrep already running? To use another port: QDP_PORT=4748 npm start`);
   }
-  console.log(`QuantDevPrep is running at http://localhost:${port}\nData folder: ${dataDir}\nBundled problems: ${problems.size}`);
-  for (const { folder, issues } of skipped)
-    console.log(`\nSkipped ${join(bundledDir(), folder)}, because it is not valid:\n${formatIssues(issues, '(folder)')}\n`);
+  console.log(`QuantDevPrep is running at http://localhost:${port}\nData folder: ${dataDir}\nBundled problems: ${problems.size}\nTrading challenges: ${challenges.challenges.size}`);
+  for (const { folder, issues } of [
+    ...skipped.map((s) => ({ ...s, folder: join(bundledDir(), s.folder) })),
+    ...challenges.skipped.map((s) => ({ ...s, folder: join(challengesDir(), s.folder) })),
+  ])
+    console.log(`\nSkipped ${folder}, because it is not valid:\n${formatIssues(issues, '(folder)')}\n`);
 
   const found = await toolchain;
   if (!found.ok) console.log(`\n${found.message}\nThe app works without it, but cannot import C++ problems or run C++ code.`);

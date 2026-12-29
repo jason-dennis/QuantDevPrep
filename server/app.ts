@@ -4,6 +4,9 @@ import { fileURLToPath } from 'node:url';
 import fastifyStatic from '@fastify/static';
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
 import type { CompilerStatus, DraftReview, Language, PythonStatus } from './api-types.ts';
+import { Challenges } from './challenges/challenges.ts';
+import type { LoadedChallenges } from './challenges/load.ts';
+import { challengeRoutes } from './challenges/routes.ts';
 import type { Db } from './db.ts';
 import { listProblems, listSubmissions, loadDashboard, loadSubmission, toFiles } from './history.ts';
 import { splitTests } from './problems/format.ts';
@@ -20,6 +23,8 @@ import { Workspaces } from './workspace/workspace.ts';
 export interface AppOptions {
   db: Db;
   store: ProblemStore;
+  /** The trading challenges of the repository. */
+  challenges?: LoadedChallenges;
   toolchain: Promise<ToolchainResult>;
   /** Looked for when it is needed, so that C++ never waits for it. */
   python: () => Promise<PythonResult>;
@@ -66,10 +71,11 @@ function stream<T>(
   send(source.state);
 }
 
-export function buildApp({ db, store, toolchain, python, port, limits }: AppOptions): FastifyInstance {
+export function buildApp({ db, store, challenges: loaded = { challenges: new Map(), skipped: [] }, toolchain, python, port, limits }: AppOptions): FastifyInstance {
   const app = Fastify({ bodyLimit: 2 * 1024 * 1024, forceCloseConnections: true });
   const queue = new JobQueue();
   const workspaces = new Workspaces({ db, store, queue, toolchain, python, ...(limits ? { limits } : {}) });
+  const challenges = new Challenges({ db, loaded, queue, toolchain, python, ...(limits ? { limits } : {}) });
   const imports = new Map<string, ImportJob>();
   const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
 
@@ -135,6 +141,7 @@ export function buildApp({ db, store, toolchain, python, port, limits }: AppOpti
   });
 
   workspaceRoutes(app, workspaces, stream);
+  challengeRoutes(app, challenges, stream);
 
   app.addContentTypeParser('application/zip', { parseAs: 'buffer', bodyLimit: ZIP_LIMITS.archiveBytes }, (_request, body, done) => done(null, body));
   app.post('/api/imports', { bodyLimit: ZIP_LIMITS.archiveBytes }, async (request, reply) => {

@@ -1,5 +1,6 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { addActivity, type Db } from '../db.ts';
+import { Live } from '../live.ts';
 import { testNames, type Problem } from '../problems/format.ts';
 import type { ProblemStore } from '../problems/store.ts';
 import { stageSpec } from '../problems/verify.ts';
@@ -57,23 +58,11 @@ export class RequestError extends Error {
   constructor(readonly statusCode: number, message: string) { super(message); }
 }
 
-export class Run {
+export class Run extends Live<RunState> {
   readonly id = randomUUID();
-  state: RunState;
-  private listeners = new Set<(state: RunState) => void>();
 
   constructor(readonly problemId: string, kind: JobKind, stage: number) {
-    this.state = { step: 'running', kind, stage, steps: {} };
-  }
-
-  subscribe(listener: (state: RunState) => void): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
-  }
-
-  set(state: RunState): void {
-    this.state = state;
-    for (const listener of this.listeners) listener(state);
+    super({ step: 'running', kind, stage, steps: {} });
   }
 }
 

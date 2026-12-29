@@ -66,6 +66,32 @@ const MIGRATIONS = [`
   -- Everything before this was C++.
   ALTER TABLE submissions ADD COLUMN language TEXT NOT NULL DEFAULT 'cpp' CHECK (language IN ('cpp', 'python'));
   ALTER TABLE activity ADD COLUMN language TEXT NOT NULL DEFAULT 'cpp' CHECK (language IN ('cpp', 'python'));
+`, `
+  -- Trading challenges. The user's current strategy:
+  CREATE TABLE challenge_code (
+    challenge_id TEXT PRIMARY KEY,
+    content      TEXT NOT NULL,
+    updated_at   TEXT NOT NULL
+  );
+  CREATE TABLE challenge_hints (
+    challenge_id TEXT PRIMARY KEY,
+    shown        INTEGER NOT NULL
+  );
+  -- Practice runs are not stored. Without points, the run ended with an error.
+  CREATE TABLE challenge_runs (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    challenge_id TEXT NOT NULL,
+    kind         TEXT NOT NULL CHECK (kind IN ('score', 'final')),
+    created_at   TEXT NOT NULL,
+    points       REAL,
+    result       REAL,
+    ms           REAL,
+    error        TEXT NOT NULL,
+    code         TEXT NOT NULL
+  );
+  CREATE INDEX challenge_runs_by_challenge ON challenge_runs (challenge_id, id);
+  -- Only one final run with a result.
+  CREATE UNIQUE INDEX one_final_run ON challenge_runs (challenge_id) WHERE kind = 'final' AND points IS NOT NULL;
 `];
 
 export type Db = Database.Database;
