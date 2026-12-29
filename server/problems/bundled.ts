@@ -12,8 +12,8 @@ export interface Bundled {
   skipped: { folder: string; issues: Issue[] }[];
 }
 
-async function readBundledProblem(root: string, name: string): Promise<{ problem: Problem | null; issues: Issue[] }> {
-  const folder = join(root, name);
+/** Reads every file of a folder as text. */
+export async function readTextFiles(folder: string): Promise<{ files: ProblemFiles; unreadable: Issue[] }> {
   const files: ProblemFiles = new Map();
   const unreadable: Issue[] = [];
   for (const entry of await readdir(folder, { recursive: true, withFileTypes: true })) {
@@ -26,6 +26,11 @@ async function readBundledProblem(root: string, name: string): Promise<{ problem
     // Keep the name, so the file is not also reported as missing.
     files.set(path, text ?? '');
   }
+  return { files, unreadable };
+}
+
+async function readBundledProblem(root: string, name: string): Promise<{ problem: Problem | null; issues: Issue[] }> {
+  const { files, unreadable } = await readTextFiles(join(root, name));
   const { problem, issues } = parseProblem(files);
   if (problem && problem.manifest.id !== name)
     issues.push({ path: 'problem.json', message: `The id is "${problem.manifest.id}", but the folder is named "${name}". They must be the same.` });

@@ -24,6 +24,10 @@ export async function readResults(path: string): Promise<Line[]> {
   return lines;
 }
 
+/** Removes these folders, and "./" in front of positions. */
+export const withoutFolders = (text: string, folders: string[]): string =>
+  folders.reduce((all, folder) => all.replaceAll(`${folder}/`, ''), text).replace(/(^|[\s(])\.\/(?=\S+:\d)/gm, '$1');
+
 function safePath(path: string): string {
   const clean = normalize(path);
   if (!path || clean.startsWith('..') || clean.startsWith('/') || clean.includes('\0'))
@@ -31,7 +35,7 @@ function safePath(path: string): string {
   return clean;
 }
 
-function signalName(number: number): string {
+export function signalName(number: number): string {
   const entry = Object.entries(constants.signals).find(([, value]) => value === number);
   const name = entry?.[0] ?? `signal ${number}`;
   const meaning: Record<string, string> = {
@@ -117,8 +121,7 @@ export abstract class Job<Result extends JobResult> {
 
   /** Removes the temporary folder from text that is shown to the user. */
   protected clean(text: string): string {
-    return [this.root, this.temp, ...this.ownFolders].reduce((all, folder) => all.replaceAll(`${folder}/`, ''), text)
-      .replace(/(^|[\s(])\.\/(?=\S+:\d)/gm, '$1');
+    return withoutFolders(text, [this.root, this.temp, ...this.ownFolders]);
   }
 
   protected emptyTest(name: string, file: string, line: number): TestResult {

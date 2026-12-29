@@ -11,10 +11,10 @@ import {
   DEFAULT_LIMITS, type Diagnostic, type JobKind, type JobResult, type JobSpec, type Limits, type ProgressEvent, type TestResult,
 } from './types.ts';
 
-const TEST_PROGRAM = fileURLToPath(new URL('../../python', import.meta.url));
-export const REQUIREMENTS = join(TEST_PROGRAM, 'requirements.txt');
+export const PYTHON_PROGRAMS = fileURLToPath(new URL('../../python', import.meta.url));
+export const REQUIREMENTS = join(PYTHON_PROGRAMS, 'requirements.txt');
 /** Without the user's own packages and settings, without cache files, and without losing output when a program stops early. */
-const OPTIONS = ['-I', '-B', '-u'];
+export const PYTHON_OPTIONS = ['-I', '-B', '-u'];
 
 export interface Python {
   command: string;
@@ -54,7 +54,7 @@ print(json.dumps({"version": list(sys.version_info[:3]), "missing": missing, "fo
 
 /** Tries one interpreter. Returns why it cannot be used, or the empty string if it does not exist. */
 export async function probePython(command: string, packages = true): Promise<Python | string> {
-  const run = await runProcess(command, [...OPTIONS, '-c', PROBE, ...(packages ? [REQUIREMENTS] : [])],
+  const run = await runProcess(command, [...PYTHON_OPTIONS, '-c', PROBE, ...(packages ? [REQUIREMENTS] : [])],
     { cwd: tmpdir(), timeoutMs: 60_000, outputBytes: 64 * 1024 });
   if (run.startError) return '';
   let answer: { version: number[]; missing: string[]; found: string[] };
@@ -117,8 +117,27 @@ export function pythonFinder(detect: () => Promise<PythonResult> = detectPython)
   };
 }
 
+/** Looks for syntax errors in every file of a folder, in place of compiling. */
+export async function checkSyntax(python: Python, { root, cwd, temp, clean, timeoutMs, outputBytes }: {
+  root: string; cwd: string; temp: string; clean: (text: string) => string; timeoutMs: number; outputBytes: number;
+}): Promise<JobResult['compile']> {
+  const path = join(temp, 'check.jsonl');
+  const run = await runProcess(python.command, [...PYTHON_OPTIONS, join(PYTHON_PROGRAMS, 'run_tests.py'), root, '--check', path], { cwd, timeoutMs, outputBytes });
+  if (run.startError) throw new Error(`Python could not be started: ${run.startError}`);
+  const lines = await readResults(path);
+  const diagnostics = lines.filter((l) => l.type === 'diagnostic').map((l): Diagnostic => ({
+    kind: 'error', file: String(l.file), line: Number(l.line), column: Number(l.column), message: String(l.message), detail: String(l.detail),
+  }));
+  const output = clean(run.stderr);
+  if (lines.at(-1)?.type !== 'end') {
+    const message = run.timedOut ? `The syntax check took longer than ${timeoutMs / 1000} s and was stopped` : 'Python could not read the files';
+    diagnostics.push({ kind: 'error', file: '', line: 0, column: 0, message, detail: output.trim() });
+  }
+  return { ok: diagnostics.length === 0, timedOut: run.timedOut, command: python.version, diagnostics, output, ms: run.ms };
+}
+
 class PythonJob extends Job<JobResult> {
-  protected readonly ownFolders = [TEST_PROGRAM];
+  protected readonly ownFolders = [PYTHON_PROGRAMS];
 
   constructor(
     spec: JobSpec, kind: JobKind, private python: Python, limits: Limits, report: (event: ProgressEvent) => void, temp: string,
@@ -127,25 +146,7 @@ class PythonJob extends Job<JobResult> {
   }
 
   private get command(): string[] {
-    return [this.python.command, ...OPTIONS, join(TEST_PROGRAM, 'run_tests.py'), this.root];
-  }
-
-  /** In place of compiling. */
-  private async check(): Promise<JobResult['compile']> {
-    const path = join(this.temp, 'check.jsonl');
-    const [program, ...args] = [...this.command, '--check', path];
-    const run = await runProcess(program!, args, { cwd: join(this.temp, 'cwd'), timeoutMs: this.limits.compileMs, outputBytes: this.limits.outputBytes });
-    if (run.startError) throw new Error(`Python could not be started: ${run.startError}`);
-    const lines = await readResults(path);
-    const diagnostics = lines.filter((l) => l.type === 'diagnostic').map((l): Diagnostic => ({
-      kind: 'error', file: String(l.file), line: Number(l.line), column: Number(l.column), message: String(l.message), detail: String(l.detail),
-    }));
-    const output = this.clean(run.stderr);
-    if (lines.at(-1)?.type !== 'end') {
-      const message = run.timedOut ? `The syntax check took longer than ${this.limits.compileMs / 1000} s and was stopped` : 'Python could not read the files';
-      diagnostics.push({ kind: 'error', file: '', line: 0, column: 0, message, detail: output.trim() });
-    }
-    return { ok: diagnostics.length === 0, timedOut: run.timedOut, command: this.python.version, diagnostics, output, ms: run.ms };
+    return [this.python.command, ...PYTHON_OPTIONS, join(PYTHON_PROGRAMS, 'run_tests.py'), this.root];
   }
 
   /** Rare, because the files were read before. For example, the computer has no memory left. */
@@ -163,7 +164,10 @@ class PythonJob extends Job<JobResult> {
     const finish = (tests: TestResult[], passed: boolean): JobResult =>
       ({ language: 'python', kind: this.kind, passed, compile, tests, ms: performance.now() - start });
     this.report({ step: 'compile', state: 'active' });
-    const compile = await this.check();
+    const compile = await checkSyntax(this.python, {
+      root: this.root, cwd: join(this.temp, 'cwd'), temp: this.temp, clean: (text) => this.clean(text),
+      timeoutMs: this.limits.compileMs, outputBytes: this.limits.outputBytes,
+    });
     this.report({ step: 'compile', state: compile.ok ? 'done' : 'failed', note: `${compile.command}, ${(compile.ms / 1000).toFixed(1)} s` });
     if (!compile.ok) return finish([], false);
 

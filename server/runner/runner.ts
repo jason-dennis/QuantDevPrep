@@ -1,19 +1,15 @@
 // Builds and runs C++. Python has its own runner in python.ts.
-import { mkdir } from 'node:fs/promises';
-import { availableParallelism } from 'node:os';
 import { join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-import { linkDiagnostic, parseDiagnostics } from './diagnostics.ts';
+import { buildCpp, HEADERS, type CppBuild } from './build.ts';
 import { Job, readResults } from './job.ts';
 import { runProcess, type ProcessResult } from './process.ts';
 import { mergeReports, parseSanitizerLog } from './sanitizers.ts';
 import { SANITIZE_FLAGS, readSanitizerLogs, sanitizerEnvironment, type Toolchain } from './toolchain.ts';
 import {
-  DEFAULT_LIMITS, type BenchResult, type CompileResult, type CppResult, type JobKind, type JobSpec,
+  DEFAULT_LIMITS, type BenchResult, type CppResult, type JobKind, type JobSpec,
   type Limits, type ProgressEvent, type SanitizerName, type SanitizerResult, type TestResult,
 } from './types.ts';
 
-const HEADERS = fileURLToPath(new URL('../../cpp', import.meta.url));
 const BENCH = 'bench.cpp';
 const SOURCE = /\.(cpp|cc|cxx)$/;
 const SANITIZER_OUTPUT = 1024 * 1024;
@@ -29,54 +25,11 @@ class CppJob extends Job<CppResult> {
     super(spec, kind, limits, report, temp);
   }
 
-  private async build(name: string, flags: string[], sources: string[]): Promise<CompileResult & { program: string }> {
-    const { command } = this.toolchain;
-    const base = ['-std=c++20', '-pthread', ...flags];
-    const include = ['-I.', '-Iinclude', '-Isupport', '-isystem', HEADERS];
-    const out = join(this.temp, name);
-    await mkdir(out);
-    const start = performance.now();
-    const options = { cwd: this.root, timeoutMs: this.limits.compileMs, outputBytes: 256 * 1024 };
-
-    const results: ProcessResult[] = [];
-    const objects = sources.map((_, i) => join(out, `${i}.o`));
-    let next = 0;
-    const worker = async (): Promise<void> => {
-      for (let i = next++; i < sources.length; i = next++) {
-        results[i] = await runProcess(command, [
-          ...base, ...include, '-fdiagnostics-color=never', '-c', sources[i]!, '-o', objects[i]!,
-        ], options);
-      }
-    };
-    await Promise.all(Array.from({ length: Math.min(4, availableParallelism()) }, worker));
-
-    let output = results.map((r) => r.startError || r.stderr).join('');
-    let timedOut = results.some((r) => r.timedOut);
-    let ok = results.every((r) => r.code === 0);
-    const diagnostics = parseDiagnostics(output);
-    const program = join(out, 'program');
-    if (ok) {
-      const link = await runProcess(command, [...base, ...objects, '-o', program], options);
-      ok = link.code === 0;
-      timedOut = link.timedOut;
-      output += link.stderr;
-      if (!ok && !timedOut) diagnostics.push(linkDiagnostic(link.stderr));
-    }
-    if (!ok && !diagnostics.some((d) => d.kind === 'error')) {
-      const message = timedOut
-        ? `Compiling took longer than ${this.limits.compileMs / 1000} s and was stopped`
-        : 'The compiler failed';
-      diagnostics.push({ kind: 'error', file: '', line: 0, column: 0, message, detail: output.trim() });
-    }
-    return {
-      ok, timedOut, program,
-      command: `${command} ${['-std=c++20', ...flags].join(' ')}`,
-      diagnostics: diagnostics.map((d) => ({
-        ...d, file: this.clean(d.file), message: this.clean(d.message), detail: this.clean(d.detail),
-      })),
-      output: this.clean(output),
-      ms: performance.now() - start,
-    };
+  private build(name: string, flags: string[], sources: string[]): Promise<CppBuild> {
+    return buildCpp(this.toolchain, {
+      name, sources, flags: ['-pthread', ...flags], shownFlags: flags, include: ['-I.', '-Iinclude', '-Isupport'],
+      cwd: this.root, temp: this.temp, timeoutMs: this.limits.compileMs, clean: (text) => this.clean(text),
+    });
   }
 
   private testSources(): string[] {
