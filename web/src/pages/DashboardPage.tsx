@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'wouter';
-import type { ActivityRow, Dashboard, Language, SubmissionRow } from '../../../server/api-types.ts';
+import type { ActivityRow, ChallengeList, Dashboard, Language, SubmissionRow } from '../../../server/api-types.ts';
 import { useApi } from '../api.ts';
-import { dateTime, shortDate } from '../format.ts';
+import { dateTime, points, shortDate } from '../format.ts';
 import { LANGUAGE_NAMES, LanguageSwitch, useLanguage } from '../language.tsx';
 import { ResultStatus, testCount } from '../submissions.tsx';
 import { Message, Page } from '../ui.tsx';
@@ -98,6 +98,28 @@ function Progress({ categories }: { categories: Dashboard['categories'] }) {
   );
 }
 
+function TradingScores({ language }: { language: Language }) {
+  const { data, error } = useApi<ChallengeList>('/challenges');
+  const rows = data?.challenges.filter((c) => c.language === language) ?? [];
+  if (!error && rows.length === 0) return null;
+  return (
+    <Card title="Best trading scores">
+      {error ? <p className="card-empty muted">{error}</p> : (
+        <table className="table best-scores">
+          <tbody>
+            {rows.map((c) => (
+              <tr key={c.id}>
+                <th scope="row"><Link href={`/trading/${c.id}`}>{c.title}</Link></th>
+                <td className="right">{c.bestScore === null ? <span className="muted">Not scored yet</span> : points(c.bestScore)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  );
+}
+
 function activityText({ kind, title, stage }: ActivityRow): string {
   if (kind === 'draft') return `Saved ${title} as a draft`;
   return kind === 'solved' ? `Solved ${title}` : `Passed stage ${stage} of ${title}`;
@@ -126,6 +148,7 @@ function Content({ language }: { language: Language }) {
           </div>
           <div>
             <Card title="Progress"><Progress categories={data.categories} /></Card>
+            <TradingScores language={language} />
             <Card title="Recent activity">
               {data.activity.length === 0
                 ? <p className="card-empty muted">Passed stages and solved problems will be listed here.</p>

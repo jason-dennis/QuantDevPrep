@@ -417,6 +417,7 @@ button.test-row:hover { background: var(--raised); }
 .categories thead th:nth-child(3) { width: 14%; }
 .categories thead th:nth-child(4) { width: 18%; }
 .card .categories tbody th { max-width: 200px; }
+.card .best-scores tbody th { max-width: none; }
 .category-bar { min-width: 60px; display: flex; gap: 3px; }
 .category-bar.dense { gap: 1px; }
 .category-bar span { flex: 1; height: 8px; border-radius: 1px; background: var(--line-strong); }

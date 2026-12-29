@@ -10,7 +10,7 @@
 ![macOS and Fedora](https://img.shields.io/badge/runs%20on-macOS%20%7C%20Fedora-444)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
-[Problems](#problems) · [Get started](#get-started) · [How it works](#how-it-works) · [Add a problem](#add-your-own-problem)
+[Problems](#problems) · [Algorithmic Trading](#algorithmic-trading) · [Get started](#get-started) · [How it works](#how-it-works) · [Add a problem](#add-your-own-problem)
 
 ![The Limit Order Book problem. Stage 2 has passed all tests, and stage 3 is unlocked.](docs/workspace.png)
 
@@ -21,6 +21,7 @@ Most practice sites ask you for one function and then stop. Real design intervie
 - **Problems in stages.** You build something small. When it passes, the next requirement appears, and your own code has to survive it.
 - **More than a green tick.** C++ solutions also run with AddressSanitizer and UBSan, and the concurrency problems with ThreadSanitizer. So a data race fails the stage even if all tests pass.
 - **Latency, not only correctness.** 17 of the C++ problems have a benchmark that shows p50, p99 and throughput.
+- **Trading strategies with a score.** In 6 challenges there is no right or wrong. Your strategy trades in a simulated market, and better decisions get more points.
 - **On your own computer.** There is no account and no cloud. After the installation, it works offline.
 
 ## Problems
@@ -52,6 +53,29 @@ Most practice sites ask you for one function and then stop. Real design intervie
 The [complete list](problems/README.md) is in the `problems` folder.
 
 ![The problem list, grouped by category, with the progress of every problem](docs/problems.png)
+
+## Algorithmic Trading
+
+A problem is right or wrong. A challenge has no perfect solution: you write a trading strategy, it runs on simulated days, and you get points.
+
+| Challenge | Language | Difficulty | What you decide |
+|---|---|---|---|
+| Venue Router | C++ | Medium | How to divide an order between five exchanges |
+| Index and Basket | C++ | Hard | When an index and its 2,000 shares do not fit together |
+| Quote Maker | C++ | Hard | At which prices you buy and sell, all day long |
+| Linked Shares | Python | Medium | When one of two related shares is too expensive |
+| The Big Order | Python | Medium | How fast to sell 200,000 shares |
+| Calm Portfolio | Python | Hard | How to divide your money between 20 shares |
+
+**The points** compare the average result of your strategy with two others. A simple strategy gets 0 points, and the reference strategy gets 100. You never get less than 0, but more than 100 is possible, because the reference is not perfect.
+
+- **Practice** shows every day in detail, with a chart. Run it as often as you want.
+- **Score** uses other days and shows only the points and the average result. Your best score is kept.
+- **Final** uses days that you have never seen, and works only once for each challenge. So it shows whether your strategy is good, or only fits the days before.
+
+![The Quote Maker challenge after a practice run, with the points, a table of all days and the chart of one day](docs/trading.png)
+
+All markets are simulated, and there is no market data in this repository. A good score here does not mean that a strategy earns real money. The format of a challenge is described in [docs/scored-challenges.md](docs/scored-challenges.md).
 
 ## Get started
 
@@ -86,13 +110,13 @@ npm start
 
 Open http://localhost:4747. Press Ctrl+C in the terminal to stop the app.
 
-**For the Python problems**, you also need Python 3.11 or newer. Run this once:
+**For the Python problems and challenges**, you also need Python 3.11 or newer. Run this once:
 
 ```sh
 npm run setup-python
 ```
 
-It downloads NumPy and pandas into an environment of its own, `~/.quantdevprep/python`. The Python of your computer does not change. The C++ problems work without this step.
+It downloads NumPy and pandas into an environment of its own, `~/.quantdevprep/python`. The Python of your computer does not change. Everything in C++ works without this step.
 
 <details>
 <summary>Your Python is too old, or you want to use another one</summary>
@@ -107,7 +131,7 @@ QDP_PYTHON=/path/to/python npm start
 
 </details>
 
-Your code, notes, progress, submissions and imported problems are stored in `~/.quantdevprep`, outside of the repository. They survive a `git pull`. Restart the app after a pull to load new problems.
+Your code, notes, progress, submissions, scores and imported problems are stored in `~/.quantdevprep`, outside of the repository. They survive a `git pull`. Restart the app after a pull to load new problems and challenges.
 
 > [!WARNING]
 > **QuantDevPrep is not a sandbox.** It runs C++ and Python code directly on your computer, with your user's permissions. Importing or checking a problem already runs its code.
@@ -135,6 +159,8 @@ flowchart LR
 - **Sanitizers that prove themselves.** At the start, the app gives every sanitizer a program with a real bug. If one does not find it on your computer, it is shown as "Not available" and does not block you.
 - **Benchmarks for comparison.** They run after everything else has passed, and never decide whether you pass.
 - **Python in isolation.** It ignores your own Python settings and packages. There are no sanitizers and no benchmark.
+
+A trading strategy uses the same queue and the same limits, but there are no tests. All days of a run share one process and one time limit. After a practice run in C++, the first day runs again with ASan and UBSan.
 
 When a test fails, you see both values. For a table, the wrong cells are marked:
 
@@ -169,6 +195,8 @@ If the tools for one language are missing, its problems are listed as not checke
 ```sh
 npm test            # builds the app and runs all tests
 npm run typecheck
+npm run check-challenges                 # run the simple and the reference strategy of every challenge
+npm run check-challenges -- quote-maker  # or only of these
 ```
 
 The browser tests need Chrome and are skipped without it. The checks with NumPy and pandas only run if `QDP_PYTHON` is set.
@@ -177,8 +205,9 @@ The browser tests need Chrome and are skipped without it. The checks with NumPy 
 |---|---|
 | `web/` | The interface: React, Vite and the Monaco editor |
 | `server/` | The API, the database and the runners: Fastify and SQLite |
-| `cpp/`, `python/` | The small test and benchmark libraries that the problems use |
+| `cpp/`, `python/` | The small libraries that the problems and challenges use: tests, benchmarks and scores |
 | `problems/` | The 74 bundled problems |
+| `challenges/` | The 6 trading challenges |
 
 ## Licence
 
