@@ -10,7 +10,7 @@
 ![macOS and Fedora](https://img.shields.io/badge/runs%20on-macOS%20%7C%20Fedora-444)
 [![MIT licence](https://img.shields.io/badge/licence-MIT-green)](LICENSE)
 
-[Problems](#problems) · [Algorithmic Trading](#algorithmic-trading) · [Get started](#get-started) · [How it works](#how-it-works) · [Add a problem](#add-your-own-problem)
+[Problems](#problems) · [Algorithmic Trading](#algorithmic-trading) · [Interviews](#interviews) · [Drills](#drills) · [Get started](#get-started) · [How it works](#how-it-works) · [Add a problem](#add-your-own-problem)
 
 ![The Limit Order Book problem. Stage 2 has passed all tests, and stage 3 is unlocked.](docs/workspace.png)
 
@@ -22,6 +22,8 @@ Most practice sites ask you for one function and then stop. Real design intervie
 - **More than a green tick.** C++ solutions also run with AddressSanitizer and UBSan, and the concurrency problems with ThreadSanitizer. So a data race fails the stage even if all tests pass.
 - **Latency, not only correctness.** 17 of the C++ problems have a benchmark that shows p50, p99 and throughput.
 - **Trading strategies with a score.** In 13 challenges there is no right or wrong. Your strategy trades in a simulated market, and better decisions get more points.
+- **Practice under pressure.** 8 interviews have a time limit, and you see the problem only when the clock is running.
+- **Short drills.** 270 quiz questions, 26 data structure scenarios, 90 probability problems and mental maths.
 - **On your own computer.** There is no account and no cloud. After the installation, it works offline.
 
 ## Problems
@@ -84,6 +86,35 @@ A problem is right or wrong. A challenge has no perfect solution: you write a tr
 
 All markets are simulated, and there is no market data in this repository. A good score here does not mean that a strategy earns real money. The format of a challenge is described in [docs/scored-challenges.md](docs/scored-challenges.md).
 
+## Interviews
+
+An interview is a problem that you see only after the start. Before that, the app shows a number, the language, the time and the number of stages. Then the clock runs, and nothing stops it: not closing the page, and not restarting the app.
+
+- There are no hints and no model solution. Run and Submit work as usual.
+- It ends when all stages are passed, when the time is over, or when you give up. A submission that was sent in time counts, also if its tests finish later.
+- Then you see how long each stage took. The interview becomes a normal problem with hints and a solution, and you can finish your code.
+- Each interview can be done only once.
+
+If you want to be surprised, do not look into the `interviews` folder. The rules and the format are in [docs/interviews.md](docs/interviews.md).
+
+## Drills
+
+Four kinds of short exercises for the days between the problems. They are the same for C++ and Python.
+
+**Quiz.** 270 questions in 9 sections, from C++ and operating systems to markets and statistics. A question that you know comes back after 1, 3, 7, 14 and then 30 days. One that you do not know comes back on the same day. Everything works with the keyboard.
+
+![A quiz question about sorted data. The wrong option is red, the right one is green, and an explanation follows](docs/quiz.png)
+
+**Choose the structure.** 26 scenarios say what a program has to do, and how often. You write which data structures you take and why, compare your answer with a good one, and then a requirement changes. All your answers are kept.
+
+![The scenario Open Orders with the user's answer next to a good one, and the points to tick](docs/structures.png)
+
+**Probability.** 90 problems with a hint and an explanation, grouped by topic. The mode "Mixed" hides the topic, because it often says how to solve the problem. `3/8`, `0.375` and `37.5%` are all the same answer.
+
+**Mental maths.** Three levels, for 2, 5 or 8 minutes. A right answer is 1 point, a wrong one is -1, and a chart shows your last runs.
+
+The format of the files and all rules are in [docs/drills.md](docs/drills.md).
+
 ## Get started
 
 You need macOS or Fedora Linux, Node.js 22.12 or newer, and clang++ or g++ with C++20.
@@ -138,7 +169,7 @@ QDP_PYTHON=/path/to/python npm start
 
 </details>
 
-Your code, notes, progress, submissions, scores and imported problems are stored in `~/.quantdevprep`, outside of the repository. They survive a `git pull`. Restart the app after a pull to load new problems and challenges.
+Your code, notes, progress, submissions, scores, interviews, drill answers and imported problems are stored in `~/.quantdevprep`, outside of the repository. They survive a `git pull`. Restart the app after a pull to load new content.
 
 > [!WARNING]
 > **QuantDevPrep is not a sandbox.** It runs C++ and Python code directly on your computer, with your user's permissions. Importing or checking a problem already runs its code.
@@ -188,7 +219,7 @@ The bundled problems are normal folders, `problems/<id>/`.
 
 ```sh
 npm run add-problem -- file.zip                       # check a zip and unpack it there
-npm run check-problems                                # verify all bundled problems
+npm run check-problems                                # verify all bundled problems and interviews
 npm run check-problems -- slot-map py-sharpe-monitor  # or only these
 npm run dummy-zip                                     # build a tiny example, build/dummy.zip
 ```
@@ -204,6 +235,7 @@ npm test            # builds the app and runs all tests
 npm run typecheck
 npm run check-challenges                 # run the simple and the reference strategy of every challenge
 npm run check-challenges -- quote-maker  # or only of these
+npm run check-drills                     # check the format of all drills
 ```
 
 The browser tests need Chrome and are skipped without it. The checks with NumPy and pandas only run if `QDP_PYTHON` is set.
@@ -215,6 +247,8 @@ The browser tests need Chrome and are skipped without it. The checks with NumPy 
 | `cpp/`, `python/` | The small libraries that the problems and challenges use: tests, benchmarks and scores |
 | `problems/` | The 74 bundled problems |
 | `challenges/` | The 13 trading challenges |
+| `interviews/` | The 8 interviews. Spoilers! |
+| `drills/` | The quiz, the scenarios and the probability problems |
 
 ## Licence
 
