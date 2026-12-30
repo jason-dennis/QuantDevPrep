@@ -36,7 +36,13 @@ public:
     int between(int low, int high) {
         return low + static_cast<int>(next() % static_cast<std::uint64_t>(high - low + 1));
     }
-    double normal() { return std::sqrt(-2 * std::log(1 - uniform())) * std::cos(6.283185307179586 * uniform()); }
+    double normal() {
+        // Two variables, because C++ does not fix the order of two calls in one expression.
+        // With another order, another compiler would create other days.
+        const double first = uniform();
+        const double second = uniform();
+        return std::sqrt(-2 * std::log(1 - first)) * std::cos(6.283185307179586 * second);
+    }
     double exponential(double mean) { return -mean * std::log(1 - uniform()); }
 
 private:
