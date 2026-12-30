@@ -29,7 +29,11 @@ export type Place = 'problems' | 'drafts';
  * instead of the bundled one.
  */
 export class ProblemStore {
-  constructor(readonly dataDir: string, private db: Db, private bundled: ReadonlyMap<string, Problem> = new Map()) {}
+  constructor(
+    readonly dataDir: string, private db: Db, private bundled: ReadonlyMap<string, Problem> = new Map(),
+    /** Interviews are closed before their start, and not in any list before their end. */
+    private access: (id: string) => 'closed' | 'running' | 'open' = () => 'open',
+  ) {}
 
   private path(...parts: string[]): string {
     return join(this.dataDir, ...parts);
@@ -57,7 +61,17 @@ export class ProblemStore {
   }
 
   has(place: Place, id: string): boolean {
-    return existsSync(this.folder(place, id)) || (place === 'problems' && this.bundled.has(id));
+    return existsSync(this.folder(place, id)) || (place === 'problems' && this.bundled.has(id) && this.access(id) === 'open');
+  }
+
+  /** Whether there is an imported problem with this id. */
+  isOwn(id: string): boolean {
+    return existsSync(this.folder('problems', id));
+  }
+
+  /** Whether the id belongs to an interview that is not over. */
+  isReserved(id: string): boolean {
+    return this.bundled.has(id) && this.access(id) !== 'open';
   }
 
   /** Whether the published version is the one from the repository. */
@@ -79,7 +93,7 @@ export class ProblemStore {
   async load(place: Place, id: string): Promise<Problem | null>;
   async load(place: Place, id: string): Promise<Problem | null> {
     const folder = this.folder(place, id);
-    if (!existsSync(folder)) return (place === 'problems' && this.bundled.get(id)) || null;
+    if (!existsSync(folder)) return (place === 'problems' && this.access(id) !== 'closed' && this.bundled.get(id)) || null;
     const files: ProblemFiles = new Map();
     for (const entry of await readdir(folder, { recursive: true, withFileTypes: true })) {
       if (!entry.isFile() || entry.name === '.DS_Store') continue;
@@ -102,7 +116,7 @@ export class ProblemStore {
     const errors: string[] = [];
     const entries = (await readdir(this.path(place), { withFileTypes: true })).filter((e) => e.isDirectory());
     const own = new Set(entries.map((e) => e.name));
-    const problems = place === 'problems' ? [...this.bundled].filter(([id]) => !own.has(id)).map(([, problem]) => problem) : [];
+    const problems = place === 'problems' ? [...this.bundled].filter(([id]) => !own.has(id) && this.access(id) === 'open').map(([, problem]) => problem) : [];
     for (const entry of entries) {
       try {
         const problem = await this.load(place, entry.name);

@@ -8,7 +8,7 @@ import type { Environments } from '../runner/languages.ts';
 import type { JobQueue } from '../runner/queue.ts';
 import type { Language, Limits, ProgressEvent, StepName } from '../runner/types.ts';
 import type { RunView } from '../workspace/view.ts';
-import { RequestError } from '../workspace/workspace.ts';
+import { RequestError } from '../request-error.ts';
 import { STRATEGY_FILE, type Challenge, type SetName } from './format.ts';
 import type { LoadedChallenges } from './load.ts';
 import { findTools, type Day } from './project.ts';

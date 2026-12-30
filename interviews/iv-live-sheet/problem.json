@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "iv-live-sheet",
+  "title": "Live Sheet",
+  "category": "Interview",
+  "description": "Traders have a sheet with prices and formulas. When one price changes, everything that depends on it changes too. In stage 1 you calculate the values. In stage 2 you tell others what has changed, and refuse formulas that depend on themselves. In stage 3 the sheet gets very long, and many changes come at once.",
+  "difficulty": "Hard",
+  "mode": "multi",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Values and formulas"
+    },
+    {
+      "title": "Tell me what has changed"
+    },
+    {
+      "title": "A very long sheet"
+    }
+  ]
+}

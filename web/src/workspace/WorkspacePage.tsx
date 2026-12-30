@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'wouter';
+import { Link, Redirect } from 'wouter';
 import type { JobKind, Notes, RunState, WorkspaceView } from '../../../server/api-types.ts';
 import { api, useTitle } from '../api.ts';
+import { Clock } from '../interviews/Clock.tsx';
 import { LANGUAGE_NAMES, setLanguage } from '../language.tsx';
-import { Icon, Message, Sidebar } from '../ui.tsx';
+import { Ask, Icon, Message, Sidebar } from '../ui.tsx';
 import { allSaved, useAutosave } from './autosave.ts';
 import { Editor } from './Editor.tsx';
 import { ProblemPanel, stageState, type PanelTab } from './ProblemPanel.tsx';
@@ -60,13 +61,35 @@ function Banner({ view, stage, onRead }: { view: WorkspaceView; stage: number; o
       <span>{last ? `${view.title} is marked as solved.` : next ? `Stage ${stage + 1} is unlocked: ${next.title}.` : ''}</span>
       <span className="buttons">
         {next && <button type="button" className="button" onClick={onRead}>Read stage {stage + 1}</button>}
-        <Link className="button" href="/submissions">View submissions</Link>
+        {!view.interview && <Link className="button" href="/submissions">View submissions</Link>}
       </span>
     </div>
   );
 }
 
-function Workspace({ initial }: { initial: WorkspaceView }) {
+/** The clock of a running interview, and the way to end it early. */
+function InterviewTools({ interview, onEnd }: { interview: NonNullable<WorkspaceView['interview']>; onEnd: () => void }) {
+  const [endsAt] = useState(() => Date.now() + interview.remainingMs);
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState('');
+  const giveUp = (): void => {
+    void allSaved().then(() => api(`/interviews/${interview.number}/give-up`, { method: 'POST' })).then(onEnd, (e: Error) => setError(e.message));
+  };
+  return (
+    <>
+      <Clock endsAt={endsAt} onEnd={onEnd} />
+      <button type="button" className="button" onClick={() => setAsking(true)}>Give up</button>
+      {error && <span role="alert" className="error">{error}</span>}
+      {asking && (
+        <Ask title="Give up this interview?" confirm="Give up" onConfirm={giveUp} onClose={() => setAsking(false)}>
+          <p>It ends now, with the stages that you have passed so far. You cannot do it again, but you can finish the problem without a time limit.</p>
+        </Ask>
+      )}
+    </>
+  );
+}
+
+function Workspace({ initial, onInterviewEnd }: { initial: WorkspaceView; onInterviewEnd: () => void }) {
   const { id } = initial;
   const [view, setView] = useState(initial);
   const [panel, setPanel] = useState<PanelTab>('desc');
@@ -118,6 +141,7 @@ function Workspace({ initial }: { initial: WorkspaceView }) {
       // The next stage, or the new best benchmark, comes from the server.
       if (state.kind === 'submit') {
         api<WorkspaceView>(`/problems/${id}`).then((next) => {
+          if (initial.interview && !next.interview) return onInterviewEnd();
           setView(next);
           if (!result.passed) return;
           setOpen(openStages(next));
@@ -168,7 +192,7 @@ function Workspace({ initial }: { initial: WorkspaceView }) {
   return (
     <>
       <header className="workspace-header">
-        <div className="crumbs"><Link href="/problems">Problems</Link><span aria-hidden="true" className="faint">/</span><h1>{view.title}</h1></div>
+        <div className="crumbs">{view.interview ? <Link href="/interview">Interview {view.interview.number}</Link> : <Link href="/problems">Problems</Link>}<span aria-hidden="true" className="faint">/</span><h1>{view.title}</h1></div>
         <span className="muted">{LANGUAGE_NAMES[view.language]}, {view.category}, {view.difficulty}</span>
         <div role="img" aria-label={`Stage progress: ${view.stagesPassed} of ${view.stages.length} passed`} className="stage-chips">
           {view.stages.map((_, i) => {
@@ -178,6 +202,7 @@ function Workspace({ initial }: { initial: WorkspaceView }) {
         </div>
         {saveError && <span role="alert" className="error save-error" title={saveError}>Not saved, trying again: {saveError}</span>}
         <div className="page-actions">
+          {initial.interview && <InterviewTools interview={initial.interview} onEnd={onInterviewEnd} />}
           <button type="button" className="button" disabled={busy} title="Run the visible tests" onClick={() => void start('run')}>Run <kbd>Ctrl+Enter</kbd></button>
           <button type="button" className="button primary" disabled={busy} title="Run all tests of this stage" onClick={() => void start('submit')}>Submit <kbd>Ctrl+Shift+Enter</kbd></button>
         </div>
@@ -219,7 +244,7 @@ function Workspace({ initial }: { initial: WorkspaceView }) {
   );
 }
 
-export default function WorkspacePage({ id }: { id: string }) {
+export default function WorkspacePage({ id, onInterviewEnd }: { id: string; onInterviewEnd?: () => void }) {
   const [initial, setInitial] = useState<WorkspaceView | null>(null);
   const [error, setError] = useState('');
   useEffect(() => {
@@ -229,12 +254,17 @@ export default function WorkspacePage({ id }: { id: string }) {
       (view) => { if (current) setInitial(view); }, (e: Error) => { if (current) setError(e.message); });
     return () => { current = false; };
   }, [id]);
+  // The interview can end while its problem is loading.
+  const ended = onInterviewEnd !== undefined && initial !== null && !initial.interview;
+  useEffect(() => { if (ended) onInterviewEnd?.(); }, [ended]);
+  // A running interview has its own address.
+  if (initial?.interview && !onInterviewEnd) return <Redirect to={`/interview/${initial.interview.number}`} replace />;
   return (
     <div className="page">
-      <Sidebar section="problems" collapsed />
+      <Sidebar section={onInterviewEnd ? 'interview' : 'problems'} collapsed />
       <main>
         {error && <Message title="This problem cannot be shown"><p className="muted">{error}</p><Link className="button" href="/problems">Go to problems</Link></Message>}
-        {initial && <Workspace initial={initial} />}
+        {initial && !ended && <Workspace initial={initial} onInterviewEnd={onInterviewEnd ?? (() => undefined)} />}
       </main>
     </div>
   );

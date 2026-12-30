@@ -63,6 +63,8 @@ export class ImportJob {
 
       const { id, title, language } = problem.manifest;
       const { store } = this.services;
+      if (store.isReserved(id))
+        return this.set({ step: 'invalid', issues: [{ path: 'problem.json', message: `The id "${id}" is reserved. Give this problem another id.` }] });
       const existing = await store.languageOf(id);
       if (existing !== null && existing !== language)
         return this.set({ step: 'invalid', issues: [{ path: 'problem.json', message: `The id "${id}" already belongs to a ${LANGUAGE_NAMES[existing]} problem or its submissions. A problem cannot change its language, so give this ${LANGUAGE_NAMES[language]} problem another id.` }] });

@@ -123,14 +123,19 @@ export function ProblemPanel({ view, tab, onTab, open, onToggle, onHints, notes,
       <div className="tabs panel-tabs">
         <Tabs<PanelTab>
           value={tab} onChange={onTab}
-          items={[{ id: 'desc', label: 'Description' }, { id: 'hints', label: 'Hints' }, { id: 'solution', label: 'Solution' }, { id: 'notes', label: 'Notes' }]}
+          items={[
+            { id: 'desc', label: 'Description' },
+            // An interview has no hints and no solution. The server refuses them too.
+            ...(view.interview ? [] : [{ id: 'hints' as const, label: 'Hints' }, { id: 'solution' as const, label: 'Solution' }]),
+            { id: 'notes', label: 'Notes' },
+          ]}
         />
       </div>
       <div className="scroll">
         {tab === 'desc' && <Description view={view} open={open} onToggle={onToggle} />}
         {tab === 'hints' && <Hints key={view.stage} view={view} onShow={onHints} />}
         {/* Kept while another tab is open, so a solution stays shown until it is hidden or the stage changes. */}
-        <div hidden={tab !== 'solution'}><Solution key={view.stage} view={view} /></div>
+        {!view.interview && <div hidden={tab !== 'solution'}><Solution key={view.stage} view={view} /></div>}
         {tab === 'notes' && <NotesTab notes={notes} onChange={onNotes} />}
       </div>
     </>

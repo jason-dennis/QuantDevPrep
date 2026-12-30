@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "iv-message-bus",
+  "title": "Message Bus",
+  "category": "Interview",
+  "description": "Parts of a program tell each other what has happened, without knowing each other. In stage 1 there is one thread, but the listeners do surprising things. In stage 2 many threads send at the same time, and leaving has to be safe. In stage 3 nobody has to remember to leave any more.",
+  "difficulty": "Hard",
+  "mode": "multi",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": true,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Surprising listeners"
+    },
+    {
+      "title": "Many threads"
+    },
+    {
+      "title": "Nobody forgets to leave"
+    }
+  ]
+}

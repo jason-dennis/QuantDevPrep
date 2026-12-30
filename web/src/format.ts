@@ -31,6 +31,14 @@ export function throughput(ops: number): string {
   return `${value.toLocaleString('en', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ${unit}ops/s`;
 }
 
+/** 59:07, 1:05:09. The last second is 0:01, so 0:00 is really the end. */
+export function clock(ms: number): string {
+  const all = Math.ceil(ms / 1000);
+  const [hours, minutes, seconds] = [Math.floor(all / 3600), Math.floor(all / 60) % 60, all % 60];
+  const two = (n: number): string => String(n).padStart(2, '0');
+  return hours > 0 ? `${hours}:${two(minutes)}:${two(seconds)}` : `${minutes}:${two(seconds)}`;
+}
+
 /** 104.3, 100, 0 */
 export const points = (n: number): string => n.toLocaleString('en', { maximumFractionDigits: 1 });
 

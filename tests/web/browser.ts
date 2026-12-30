@@ -4,7 +4,7 @@ import type { LoadedChallenges } from '../../server/challenges/load.ts';
 import type { PythonResult } from '../../server/runner/python.ts';
 import { detectToolchain, type ToolchainResult } from '../../server/runner/toolchain.ts';
 import { findPython } from '../python.ts';
-import { testServer } from '../helpers.ts';
+import { testServer, type MoreContent } from '../helpers.ts';
 
 const executablePath = process.env.QDP_TEST_CHROME;
 const browser: Browser | null = await chromium.launch(executablePath ? { executablePath } : { channel: 'chrome' }).catch(() => null);
@@ -22,7 +22,7 @@ export const open = (path: string) => page.goto(`http://localhost:${server.port}
 export const see = (text: string | RegExp) => page.getByText(text).first().waitFor({ timeout: 90_000 });
 
 /** Tests with a fresh server, data folder and browser profile each. */
-export function describePages(name: string, tests: () => void, challenges?: LoadedChallenges): void {
+export function describePages(name: string, tests: () => void, challenges?: LoadedChallenges, more?: MoreContent): void {
   describe.skipIf(!browser)(name, () => {
     let toolchain: Promise<ToolchainResult>;
     let problems: string[];
@@ -33,7 +33,7 @@ export function describePages(name: string, tests: () => void, challenges?: Load
     });
     beforeEach(async () => {
       pythonAnswer = findPython;
-      server = await testServer(toolchain, undefined, () => pythonAnswer(), challenges);
+      server = await testServer(toolchain, undefined, () => pythonAnswer(), challenges, more);
       await server.app.listen({ port: server.port, host: '127.0.0.1' });
       const context = await browser!.newContext({ viewport: { width: 1440, height: 900 } });
       problems = [];

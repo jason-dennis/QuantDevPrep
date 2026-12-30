@@ -93,7 +93,8 @@ button:not(:disabled):hover, a.button:hover { filter: var(--hover); }
 @media (prefers-reduced-motion: reduce) { .spin { animation: none; } }
 
 /* Page frame */
-.page { height: 100vh; min-height: 640px; min-width: 1100px; display: flex; overflow: hidden; }
+#root { height: 100vh; min-height: 640px; display: flex; flex-direction: column; }
+.page { flex: 1; min-height: 0; min-width: 1100px; display: flex; overflow: hidden; }
 .page > main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .page-header { min-height: 48px; flex: none; padding: 8px 20px; display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--line); }
 .page-header h1 { font-size: 20px; line-height: 28px; font-weight: 600; white-space: nowrap; }
@@ -539,3 +540,20 @@ button.test-row:hover { background: var(--raised); }
 .chart-line { stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; }
 .chart-dot { position: absolute; width: 8px; height: 8px; margin: -4px; border-radius: 4px; background: var(--accent); box-shadow: 0 0 0 2px var(--bg); pointer-events: none; }
 .strategy-output { padding: 12px 16px; font: 12.5px/20px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+
+/* Interviews */
+.running-bar { flex: none; min-width: 1100px; padding: 5px 16px; display: flex; align-items: center; justify-content: center; gap: 14px; background: var(--accent-bg); border-bottom: 1px solid var(--accent-line); }
+.clock { min-width: 64px; font: 600 15px/20px var(--mono); font-variant-numeric: tabular-nums; text-align: center; }
+.clock.late { padding: 3px 8px; border-radius: 3px; background: var(--error-bg); color: var(--error); }
+.intro { padding: 0 4px; font-size: 14px; line-height: 22px; color: var(--muted); }
+.groups.interviews, .groups.interview-result { gap: 20px; }
+.interview-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+.interview-card { padding: 16px 18px; display: flex; flex-direction: column; gap: 4px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); font-size: 14px; line-height: 22px; }
+.interview-card.running { border-color: var(--accent-line); }
+.interview-card h2 { font-size: 17px; line-height: 24px; }
+.interview-card-end { margin-top: 14px; display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.interview-stages tbody th { font: 400 14px/20px var(--sans); }
+.interview-stages tbody tr:last-child > * { border-bottom: 0; }
+.reflection { padding: 0 4px; display: flex; flex-direction: column; gap: 8px; }
+.text-area { width: 100%; padding: 10px 12px; resize: vertical; background: var(--bg); color: var(--text); border: 1px solid var(--line-strong); border-radius: 3px; font-size: 14px; line-height: 22px; }
+.mark { margin-left: 10px; padding: 2px 8px; border-radius: 11px; background: var(--accent-bg); color: var(--accent); font-size: 12px; font-weight: 500; }

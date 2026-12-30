@@ -4,6 +4,7 @@ import type {
 } from './api-types.ts';
 import type { Db } from './db.ts';
 import type { Problem } from './problems/format.ts';
+import type { Interviews } from './interviews/interviews.ts';
 import type { ProblemStore } from './problems/store.ts';
 import type { SanitizerStatus } from './runner/types.ts';
 import type { RunView } from './workspace/view.ts';
@@ -14,7 +15,7 @@ const RECENT_ACTIVITY = 7;
 export const toFiles = (files: Record<string, string>): CodeFile[] =>
   Object.entries(files).map(([path, content]) => ({ path, content })).sort((a, b) => a.path.localeCompare(b.path, 'en'));
 
-export async function listProblems(db: Db, store: ProblemStore): Promise<ProblemList> {
+export async function listProblems(db: Db, store: ProblemStore, interviews: Interviews): Promise<ProblemList> {
   const [published, drafts] = await Promise.all([store.list('problems'), store.list('drafts')]);
   const progress = new Map((db.prepare('SELECT problem_id AS id, stages_passed AS passed FROM progress').all() as
     { id: string; passed: number }[]).map((r) => [r.id, r.passed]));
@@ -22,11 +23,13 @@ export async function listProblems(db: Db, store: ProblemStore): Promise<Problem
     { id: string; last: string }[]).map((r) => [r.id, r.last]));
   const row = ({ manifest: m }: Problem, draft: boolean): ProblemRow => {
     const passed = draft ? 0 : Math.min(progress.get(m.id) ?? 0, m.stages.length);
+    const solved = passed === m.stages.length;
     return {
       id: m.id, language: m.language, title: m.title, category: m.category, difficulty: m.difficulty,
       stagesPassed: passed, stages: m.stages.length,
-      status: draft ? 'Draft' : passed === m.stages.length ? 'Solved'
+      status: draft ? 'Draft' : solved ? 'Solved'
         : progress.has(m.id) || attempts.has(m.id) ? 'In progress' : 'Not started',
+      upsolve: !draft && !solved && interviews.isInterview(m.id),
       lastAttempt: draft ? null : attempts.get(m.id) ?? null,
     };
   };
@@ -59,14 +62,14 @@ function toRow(r: StoredRow): SubmissionRow {
   return { ...common, sanitizers, result };
 }
 
-/** Newest first. */
-export function listSubmissions(db: Db): SubmissionRow[] {
-  return (db.prepare(`${SELECT_ROWS} ORDER BY id DESC`).all() as StoredRow[]).map(toRow);
+/** Newest first. Those of a running interview are not listed, because its title is still a secret. */
+export function listSubmissions(db: Db, interviews: Interviews): SubmissionRow[] {
+  return (db.prepare(`${SELECT_ROWS} WHERE problem_id IS NOT ? ORDER BY id DESC`).all(interviews.runningId()) as StoredRow[]).map(toRow);
 }
 
-export function loadSubmission(db: Db, id: number): SubmissionDetail | null {
+export function loadSubmission(db: Db, id: number, interviews: Interviews): SubmissionDetail | null {
   const row = db.prepare(`${SELECT_ROWS} WHERE id = ?`).get(id) as StoredRow | undefined;
-  if (!row) return null;
+  if (!row || row.problemId === interviews.runningId()) return null;
   const { files, result } = db.prepare('SELECT files, result FROM submissions WHERE id = ?').get(id) as { files: string; result: string };
   const { compile, tests, sanitizers, bench } = JSON.parse(result) as RunView;
   return {
@@ -95,8 +98,8 @@ function toContinue(db: Db, problems: ProblemRow[], titles: Map<string, string[]
   };
 }
 
-export async function loadDashboard(db: Db, store: ProblemStore, language: Language): Promise<Dashboard> {
-  const [{ problems: all }, published] = await Promise.all([listProblems(db, store), store.list('problems')]);
+export async function loadDashboard(db: Db, store: ProblemStore, interviews: Interviews, language: Language): Promise<Dashboard> {
+  const [{ problems: all }, published] = await Promise.all([listProblems(db, store, interviews), store.list('problems')]);
   const problems = all.filter((p) => p.language === language && p.status !== 'Draft');
   const titles = new Map(published.problems.map(({ manifest: m }) => [m.id, m.stages.map((s) => s.title)]));
   const categories = [...new Set(problems.map((p) => p.category))].sort((a, b) => a.localeCompare(b, 'en')).map((name) => {
@@ -104,11 +107,12 @@ export async function loadDashboard(db: Db, store: ProblemStore, language: Langu
     const number = (status: ProblemRow['status']): number => own.filter((p) => p.status === status).length;
     return { name, total: own.length, solved: number('Solved'), inProgress: number('In progress') };
   });
+  const running = interviews.runningId();
   return {
     next: toContinue(db, problems, titles),
-    submissions: (db.prepare(`${SELECT_ROWS} WHERE language = ? ORDER BY id DESC LIMIT ?`).all(language, RECENT_SUBMISSIONS) as StoredRow[]).map(toRow),
+    submissions: (db.prepare(`${SELECT_ROWS} WHERE language = ? AND problem_id IS NOT ? ORDER BY id DESC LIMIT ?`).all(language, running, RECENT_SUBMISSIONS) as StoredRow[]).map(toRow),
     categories,
-    activity: db.prepare('SELECT id, created_at AS date, kind, problem_title AS title, stage FROM activity WHERE language = ? ORDER BY id DESC LIMIT ?')
-      .all(language, RECENT_ACTIVITY) as ActivityRow[],
+    activity: db.prepare('SELECT id, created_at AS date, kind, problem_title AS title, stage FROM activity WHERE language = ? AND problem_id IS NOT ? ORDER BY id DESC LIMIT ?')
+      .all(language, running, RECENT_ACTIVITY) as ActivityRow[],
   };
 }

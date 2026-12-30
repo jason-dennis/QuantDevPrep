@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "iv-time-travel-store",
+  "title": "Time Travel Store",
+  "category": "Interview",
+  "description": "A store for settings that never really forgets: you can ask what a value was last Tuesday. In stage 1 it remembers every change. In stage 2 the changes come in the wrong order, and you look for many keys at once. In stage 3 changes can be tried and taken back, and very old ones are thrown away.",
+  "difficulty": "Medium",
+  "mode": "multi",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Ask the past"
+    },
+    {
+      "title": "In the wrong order"
+    },
+    {
+      "title": "Try it and take it back"
+    }
+  ]
+}

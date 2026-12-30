@@ -1,0 +1,37 @@
+{
+  "formatVersion": 1,
+  "interviews": [
+    {
+      "problem": "iv-opening-auction",
+      "minutes": 60
+    },
+    {
+      "problem": "iv-live-sheet",
+      "minutes": 90
+    },
+    {
+      "problem": "iv-heartbeat-monitor",
+      "minutes": 60
+    },
+    {
+      "problem": "iv-time-travel-store",
+      "minutes": 75
+    },
+    {
+      "problem": "iv-message-bus",
+      "minutes": 90
+    },
+    {
+      "problem": "py-iv-night-train",
+      "minutes": 60
+    },
+    {
+      "problem": "py-iv-news-effect",
+      "minutes": 75
+    },
+    {
+      "problem": "py-iv-greedy-dice",
+      "minutes": 75
+    }
+  ]
+}

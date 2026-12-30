@@ -92,6 +92,65 @@ const MIGRATIONS = [`
   CREATE INDEX challenge_runs_by_challenge ON challenge_runs (challenge_id, id);
   -- Only one final run with a result.
   CREATE UNIQUE INDEX one_final_run ON challenge_runs (challenge_id) WHERE kind = 'final' AND points IS NOT NULL;
+`, `
+  -- One row per interview that was started. Whether it is over follows from these times and its submissions.
+  CREATE TABLE interviews (
+    problem_id TEXT PRIMARY KEY,
+    number     INTEGER NOT NULL,
+    language   TEXT NOT NULL CHECK (language IN ('cpp', 'python')),
+    minutes    INTEGER NOT NULL,
+    stages     INTEGER NOT NULL,
+    started_at TEXT NOT NULL,
+    ends_at    TEXT NOT NULL,
+    gave_up_at TEXT,
+    reflection TEXT NOT NULL DEFAULT ''
+  );
+  -- Submissions that were sent during an interview. Without "passed", the tests are not finished.
+  CREATE TABLE interview_submissions (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    problem_id TEXT NOT NULL,
+    stage      INTEGER NOT NULL,
+    sent_at    TEXT NOT NULL,
+    files      TEXT NOT NULL,
+    passed     INTEGER
+  );
+  CREATE INDEX interview_submissions_by_problem ON interview_submissions (problem_id, id);
+
+  -- Drills. A question without a row is new. "due_day" is a local date such as 2026-01-31.
+  CREATE TABLE quiz_boxes (
+    question_id TEXT PRIMARY KEY,
+    box         INTEGER NOT NULL CHECK (box BETWEEN 0 AND 5),
+    due_day     TEXT NOT NULL,
+    answered_at TEXT NOT NULL
+  );
+  -- Every try is kept. The ticks are lists of true and false, and null until they are given.
+  CREATE TABLE structure_tries (
+    id            INTEGER PRIMARY KEY AUTOINCREMENT,
+    scenario_id   TEXT NOT NULL,
+    created_at    TEXT NOT NULL,
+    answer        TEXT NOT NULL,
+    ticks         TEXT,
+    change_answer TEXT,
+    change_ticks  TEXT
+  );
+  CREATE INDEX structure_tries_by_scenario ON structure_tries (scenario_id, id);
+  CREATE TABLE probability (
+    problem_id TEXT PRIMARY KEY,
+    hint_shown INTEGER NOT NULL DEFAULT 0,
+    -- null while it is open
+    result     TEXT CHECK (result IN ('solved', 'solved_with_hint', 'shown')),
+    updated_at TEXT NOT NULL
+  );
+  CREATE TABLE maths_runs (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    created_at TEXT NOT NULL,
+    level      INTEGER NOT NULL,
+    minutes    INTEGER NOT NULL,
+    correct    INTEGER NOT NULL,
+    wrong      INTEGER NOT NULL,
+    skipped    INTEGER NOT NULL,
+    mistakes   TEXT NOT NULL
+  );
 `];
 
 export type Db = Database.Database;

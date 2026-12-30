@@ -10,6 +10,8 @@ import { challengeRoutes } from './challenges/routes.ts';
 import type { Db } from './db.ts';
 import { listProblems, listSubmissions, loadDashboard, loadSubmission, toFiles } from './history.ts';
 import { splitTests } from './problems/format.ts';
+import { Interviews } from './interviews/interviews.ts';
+import { interviewRoutes } from './interviews/routes.ts';
 import { ImportJob, type ImportState } from './problems/import.ts';
 import type { ProblemStore, StoredProblem } from './problems/store.ts';
 import { ZIP_LIMITS } from './problems/zip.ts';
@@ -25,6 +27,8 @@ export interface AppOptions {
   store: ProblemStore;
   /** The trading challenges of the repository. */
   challenges?: LoadedChallenges;
+  /** The store must use the same ones. */
+  interviews?: Interviews;
   toolchain: Promise<ToolchainResult>;
   /** Looked for when it is needed, so that C++ never waits for it. */
   python: () => Promise<PythonResult>;
@@ -71,10 +75,10 @@ function stream<T>(
   send(source.state);
 }
 
-export function buildApp({ db, store, challenges: loaded = { challenges: new Map(), skipped: [] }, toolchain, python, port, limits }: AppOptions): FastifyInstance {
+export function buildApp({ db, store, challenges: loaded = { challenges: new Map(), skipped: [] }, interviews = new Interviews(db), toolchain, python, port, limits }: AppOptions): FastifyInstance {
   const app = Fastify({ bodyLimit: 2 * 1024 * 1024, forceCloseConnections: true });
   const queue = new JobQueue();
-  const workspaces = new Workspaces({ db, store, queue, toolchain, python, ...(limits ? { limits } : {}) });
+  const workspaces = new Workspaces({ db, store, interviews, queue, toolchain, python, ...(limits ? { limits } : {}) });
   const challenges = new Challenges({ db, loaded, queue, toolchain, python, ...(limits ? { limits } : {}) });
   const imports = new Map<string, ImportJob>();
   const hosts = [`127.0.0.1:${port}`, `localhost:${port}`];
@@ -113,14 +117,14 @@ export function buildApp({ db, store, challenges: loaded = { challenges: new Map
     return found.ok ? { state: 'found', version: found.python.version } : { state: 'missing', message: found.message };
   });
 
-  app.get('/api/problems', () => listProblems(db, store));
+  app.get('/api/problems', () => listProblems(db, store, interviews));
   app.get<{ Querystring: { language: Language } }>('/api/dashboard', {
     schema: { querystring: { type: 'object', properties: { language: { enum: ['cpp', 'python'], default: 'cpp' } } } },
-  }, ({ query }) => loadDashboard(db, store, query.language));
-  app.get('/api/submissions', () => listSubmissions(db));
+  }, ({ query }) => loadDashboard(db, store, interviews, query.language));
+  app.get('/api/submissions', () => listSubmissions(db, interviews));
   app.get<{ Params: { id: number } }>('/api/submissions/:id', {
     schema: { params: { type: 'object', properties: { id: { type: 'integer', minimum: 1 } } } },
-  }, ({ params }, reply) => loadSubmission(db, params.id) ?? notFound(reply, 'There is no submission with this number.'));
+  }, ({ params }, reply) => loadSubmission(db, params.id, interviews) ?? notFound(reply, 'There is no submission with this number.'));
 
   const ID = { params: { type: 'object', properties: { id: { type: 'string', pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 64 } } } };
   app.get<{ Params: { id: string } }>('/api/drafts/:id', { schema: ID }, async ({ params }, reply) => {
@@ -129,6 +133,7 @@ export function buildApp({ db, store, challenges: loaded = { challenges: new Map
   });
   app.post<{ Params: { id: string } }>('/api/drafts/:id/publish', { schema: ID }, async ({ params }, reply) => {
     if (!store.has('drafts', params.id)) return notFound(reply, 'There is no draft with this id.');
+    if (store.isReserved(params.id)) return reply.code(409).send({ message: 'The id of this problem is reserved, so it cannot be published now.' });
     if (workspaces.isRunning(params.id))
       return reply.code(409).send({ message: 'The published version is running. Publish again when it is finished.' });
     await store.publish(params.id);
@@ -140,8 +145,11 @@ export function buildApp({ db, store, challenges: loaded = { challenges: new Map
     return { ok: true };
   });
 
+  void workspaces.resume();
+
   workspaceRoutes(app, workspaces, stream);
   challengeRoutes(app, challenges, stream);
+  interviewRoutes(app, interviews, store, { toolchain, python });
 
   app.addContentTypeParser('application/zip', { parseAs: 'buffer', bodyLimit: ZIP_LIMITS.archiveBytes }, (_request, body, done) => done(null, body));
   app.post('/api/imports', { bodyLimit: ZIP_LIMITS.archiveBytes }, async (request, reply) => {

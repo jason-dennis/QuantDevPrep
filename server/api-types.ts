@@ -8,6 +8,9 @@ export type {
 } from './challenges/challenges.ts';
 export type { SetName } from './challenges/format.ts';
 export type { DaySanitizers } from './challenges/run.ts';
+export type {
+  InterviewCard, InterviewList, InterviewResult, InterviewView, LastInterview, RunningInterview,
+} from './interviews/interviews.ts';
 export type { ImportState } from './problems/import.ts';
 export type { RunDiagnostic, RunFailure, RunTest } from './workspace/view.ts';
 export type {
@@ -33,6 +36,8 @@ export interface ProblemRow {
   stagesPassed: number;
   stages: number;
   status: ProblemStatus;
+  /** An interview whose stages are not all passed yet. */
+  upsolve: boolean;
   /** ISO time of the last submission. */
   lastAttempt: string | null;
 }

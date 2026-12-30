@@ -25,6 +25,7 @@ function Row({ problem: p }: { problem: ProblemRow }) {
     <tr>
       <th scope="row" className="problem-title">
         <Link href={p.status === 'Draft' ? `/drafts/${p.id}` : `/problems/${p.id}`}>{p.title}</Link>
+        {p.upsolve && <span className="mark" title="Not all stages of this interview are passed yet">Upsolve</span>}
       </th>
       <td><span className={`difficulty ${p.difficulty.toLowerCase()}`}>{p.difficulty}</span></td>
       <td>

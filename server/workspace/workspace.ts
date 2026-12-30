@@ -1,9 +1,11 @@
 import { createHash, randomUUID } from 'node:crypto';
 import { addActivity, type Db } from '../db.ts';
+import type { Interviews, RunningInterview } from '../interviews/interviews.ts';
 import { Live } from '../live.ts';
 import { testNames, type Problem } from '../problems/format.ts';
 import type { ProblemStore } from '../problems/store.ts';
 import { stageSpec } from '../problems/verify.ts';
+import { RequestError } from '../request-error.ts';
 import type { JobQueue } from '../runner/queue.ts';
 import { findRunner, type Environments } from '../runner/languages.ts';
 import { TEST_FILES, type JobKind, type JobResult, type Language, type Limits, type ProgressEvent, type StepName } from '../runner/types.ts';
@@ -40,6 +42,8 @@ export interface WorkspaceView {
   notes: Notes;
   /** A run that is still going, or whose result still belongs to this stage. */
   run: string | null;
+  /** Set while this is a running interview. It has no hints and no solution then. */
+  interview: RunningInterview | null;
 }
 
 export interface FinishedRun extends RunView {
@@ -53,11 +57,6 @@ export type RunState =
   | { step: 'done'; kind: JobKind; stage: number; result: FinishedRun }
   | { step: 'error'; kind: JobKind; stage: number; message: string };
 
-/** An error that is the caller's fault, with an HTTP status. */
-export class RequestError extends Error {
-  constructor(readonly statusCode: number, message: string) { super(message); }
-}
-
 export class Run extends Live<RunState> {
   readonly id = randomUUID();
 
@@ -69,6 +68,7 @@ export class Run extends Live<RunState> {
 export interface WorkspaceServices extends Environments {
   db: Db;
   store: ProblemStore;
+  interviews: Interviews;
   queue: JobQueue;
   limits?: Partial<Limits>;
 }
@@ -146,6 +146,7 @@ export class Workspaces {
     const keepRun = state && (state.step === 'running' ||
       (state.stage === stage && !(state.step === 'done' && state.kind === 'submit' && state.result.passed)));
     const visibleTests = testNames(current.visibleTests, m.language);
+    const interview = this.services.interviews.runningFor(id);
     return {
       id, language: m.language, title: m.title, category: m.category, difficulty: m.difficulty, description: m.description ?? '', mode: m.mode,
       stage, stagesPassed,
@@ -157,10 +158,10 @@ export class Workspaces {
         { path: TEST_FILES[m.language].visible, content: current.visibleTests, readOnly: true },
       ],
       visibleTests, totalTests: visibleTests.length + testNames(current.hiddenTests ?? '', m.language).length,
-      hints: current.hints.slice(0, this.shownHints(problem, stage)), totalHints: current.hints.length,
+      hints: interview ? [] : current.hints.slice(0, this.shownHints(problem, stage)), totalHints: interview ? 0 : current.hints.length,
       hasBench: this.benchHash(problem, stage) !== null, best: this.best(problem, stage),
       notes: notes ? { text: notes.text, diagram: JSON.parse(notes.diagram) as Diagram } : { text: '', diagram: { classes: [], lines: [] } },
-      run: keepRun ? run!.id : null,
+      run: keepRun ? run!.id : null, interview,
     };
   }
 
@@ -199,6 +200,7 @@ export class Workspaces {
   /** Reveals hints up to `count`, but only one more than before. */
   async showHint(id: string, stage: number, count: number): Promise<string[]> {
     const problem = await this.load(id);
+    this.checkNoInterview(id);
     this.checkStage(problem, stage);
     const { hints } = problem.stages[stage - 1]!;
     const shown = this.shownHints(problem, stage);
@@ -213,9 +215,14 @@ export class Workspaces {
 
   async solution(id: string, stage: number): Promise<{ path: string; content: string }[]> {
     const problem = await this.load(id);
+    this.checkNoInterview(id);
     this.checkStage(problem, stage);
     return Object.entries(problem.stages[stage - 1]!.solution).map(([path, content]) => ({ path, content }))
       .sort((a, b) => a.path.localeCompare(b.path, 'en'));
+  }
+
+  private checkNoInterview(id: string): void {
+    if (this.services.interviews.isRunning(id)) throw new RequestError(403, 'There are no hints and no solution during an interview.');
   }
 
   private checkStage(problem: Problem, stage: number): void {
@@ -237,17 +244,36 @@ export class Workspaces {
 
   /** Saves the code and starts a job with exactly that code. */
   async startRun(id: string, kind: JobKind, files: Record<string, string>): Promise<Run> {
+    const { interviews } = this.services;
+    const sentAt = interviews.time();
     const problem = await this.load(id);
     if (this.isRunning(id)) throw new RequestError(409, 'This problem is already running. Wait until it is finished.');
     this.save(problem, files);
     const run = new Run(id, kind, this.currentStage(problem));
     this.runs.set(id, run);
-    void this.execute(run, problem, kind, run.state.stage, this.code(problem));
+    const code = this.code(problem);
+    const counted = kind === 'submit' ? interviews.submitted(id, run.state.stage, code, sentAt) : null;
+    void this.execute(run, problem, kind, run.state.stage, code, counted);
     return run;
   }
 
-  private async execute(run: Run, problem: Problem, kind: JobKind, stage: number, code: Record<string, string>): Promise<void> {
-    const { queue, limits = {} } = this.services;
+  /** Tests what was submitted during an interview before the app was stopped. */
+  async resume(): Promise<void> {
+    const { interviews } = this.services;
+    for (const { id, problemId, stage, files } of interviews.untested()) {
+      const problem = await this.services.store.load('problems', problemId).catch(() => null);
+      if (!problem || stage > problem.stages.length || this.isRunning(problemId)) {
+        interviews.forget(id);
+        continue;
+      }
+      const run = new Run(problemId, 'submit', stage);
+      this.runs.set(problemId, run);
+      await this.execute(run, problem, 'submit', stage, files, id);
+    }
+  }
+
+  private async execute(run: Run, problem: Problem, kind: JobKind, stage: number, code: Record<string, string>, counted: number | null): Promise<void> {
+    const { interviews, queue, limits = {} } = this.services;
     try {
       const found = await findRunner(problem.manifest.language, this.services);
       if (!found.ok) throw new Error(found.message);
@@ -259,20 +285,22 @@ export class Workspaces {
       }, limits));
       const view = toView(result, spec.visibleTests);
       const previousBest = kind === 'submit' ? this.best(problem, stage) : null;
-      const submission = kind === 'submit' ? this.submit(problem, stage, spec.files, result, view) : null;
+      const submission = kind === 'submit' ? this.submit(problem, stage, spec.files, result, view, counted) : null;
       run.set({ step: 'done', kind, stage, result: { ...view, stage, submission, previousBest } });
     } catch (error) {
+      if (counted !== null) interviews.forget(counted);
       run.set({ step: 'error', kind, stage, message: error instanceof Error ? error.message : String(error) });
     }
   }
 
   /** Records a submission and unlocks the next stage if it passed. */
-  private submit(problem: Problem, stage: number, files: Record<string, string>, result: JobResult, view: RunView): number {
+  private submit(problem: Problem, stage: number, files: Record<string, string>, result: JobResult, view: RunView, counted: number | null): number {
     const { db } = this.services;
     const { id, title, language } = problem.manifest;
     const metrics = result.bench?.metrics;
     const tests = problem.stages[stage - 1]!;
     return db.transaction(() => {
+      if (counted !== null) this.services.interviews.tested(counted, result.passed);
       const { lastInsertRowid } = db.prepare(`INSERT INTO submissions
         (problem_id, language, problem_title, stage, stage_title, created_at, outcome, tests_passed, tests_total, p50_ns, p99_ns, ops_per_second, bench_hash, files, result)
         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).run(

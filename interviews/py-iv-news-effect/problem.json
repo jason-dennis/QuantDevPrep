@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-iv-news-effect",
+  "title": "News Effect",
+  "category": "Interview",
+  "description": "A company publishes good news. What does its share do in the days around it? In stage 1 you cut out the right days for each event. In stage 2 you find out whether the average effect is real. In stage 3 many events happen on the same day, and some come after the market has closed.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Cut out the right days"
+    },
+    {
+      "title": "Is it real?"
+    },
+    {
+      "title": "Events that belong together"
+    }
+  ]
+}

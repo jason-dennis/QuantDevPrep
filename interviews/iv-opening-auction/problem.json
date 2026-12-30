@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "iv-opening-auction",
+  "title": "Opening Auction",
+  "category": "Interview",
+  "description": "An exchange collects orders before the market opens, and then trades all of them at one single price. In stage 1 you find this price. In stage 2 the auction really happens. In stage 3 there are orders without a price, and a protection against crazy prices.",
+  "difficulty": "Medium",
+  "mode": "multi",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Find the price"
+    },
+    {
+      "title": "Open the market"
+    },
+    {
+      "title": "Orders without a price"
+    }
+  ]
+}

@@ -3,6 +3,8 @@ import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../server/app.ts';
+import { Interviews, type Clock } from '../server/interviews/interviews.ts';
+import type { LoadedInterviews } from '../server/interviews/load.ts';
 import type { LoadedChallenges } from '../server/challenges/load.ts';
 import { openDatabase, type Db } from '../server/db.ts';
 import { parseProblem, type Problem } from '../server/problems/format.ts';
@@ -45,18 +47,27 @@ export function addSubmission(db: Db, change: Change = {}): number {
   ).lastInsertRowid);
 }
 
+export interface MoreContent { interviews?: LoadedInterviews; clock?: Clock }
+
 /** The whole server on a temporary data folder. */
 export async function testServer(
   toolchain: Promise<ToolchainResult>, bundled = new Map<string, Problem>(),
   python: () => Promise<PythonResult> = () => Promise.resolve({ ok: false, message: 'No Python for problems' }),
-  challenges?: LoadedChallenges,
+  challenges?: LoadedChallenges, { interviews: loaded, clock }: MoreContent = {},
 ) {
   const dataDir = await mkdtemp(join(tmpdir(), 'quantdevprep-data-'));
   const db = openDatabase(dataDir);
-  const store = new ProblemStore(dataDir, db, bundled);
+  const interviews = new Interviews(db, loaded, clock);
+  const store = new ProblemStore(dataDir, db, new Map([...bundled, ...(loaded?.interviews ?? []).map(({ problem }) => [problem.manifest.id, problem] as const)]), (id) => interviews.access(id));
   await store.open();
   const port = await freePort();
-  const app = buildApp({ db, store, toolchain, python, port, ...(challenges ? { challenges } : {}) });
+  const build = () => buildApp({ db, store, interviews, toolchain, python, port, ...(challenges ? { challenges } : {}) });
+  let app = build();
+  /** A new app with the same data, as after a restart. */
+  const restart = async (): Promise<void> => {
+    await app.close();
+    app = build();
+  };
   /** Saves a variation of the dummy problem without running its code. */
   const addDraft = async (change: Partial<ReturnType<typeof dummyManifest>>): Promise<void> => {
     const files = new Map(Object.entries({ ...dummyFiles(), 'problem.json': JSON.stringify({ ...dummyManifest(), ...change }) }));
@@ -75,5 +86,5 @@ export async function testServer(
     db.close();
     await rm(dataDir, { recursive: true, force: true });
   };
-  return { app, db, store, port, addDraft, addPythonDraft, close };
+  return { get app() { return app; }, restart, db, store, port, addDraft, addPythonDraft, close };
 }

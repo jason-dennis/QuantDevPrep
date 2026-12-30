@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-iv-night-train",
+  "title": "Night Train",
+  "category": "Interview",
+  "description": "Write the booking system of a train that stops in many cities. In stage 1 a passenger needs one seat for the whole trip. In stage 2 passengers may change their seat on the way. In stage 3 there is a waiting list.",
+  "difficulty": "Medium",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "One seat for the whole trip"
+    },
+    {
+      "title": "Change your seat"
+    },
+    {
+      "title": "The waiting list"
+    }
+  ]
+}

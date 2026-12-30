@@ -1,0 +1,28 @@
+{
+  "formatVersion": 1,
+  "language": "python",
+  "id": "py-iv-greedy-dice",
+  "title": "Greedy Dice",
+  "category": "Interview",
+  "description": "You roll a die again and again and collect points. You may stop at any time, but one bad roll takes everything. In stage 1 you calculate what a simple rule is worth. In stage 2 you find the best rule. In stage 3 you play against somebody else, and the best rule depends on the score.",
+  "difficulty": "Hard",
+  "mode": "single",
+  "checks": {
+    "asan": false,
+    "ubsan": false,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "What is a rule worth?"
+    },
+    {
+      "title": "The best rule"
+    },
+    {
+      "title": "Against somebody else"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "formatVersion": 1,
+  "id": "iv-heartbeat-monitor",
+  "title": "Heartbeat Monitor",
+  "category": "Interview",
+  "description": "Thousands of clients are connected to a server. Each of them has to say something from time to time, or it is probably dead. In stage 1 you find the silent ones. In stage 2 every client has its own time limit. In stage 3 there are a million messages, and the memory must not grow.",
+  "difficulty": "Medium",
+  "mode": "multi",
+  "checks": {
+    "asan": true,
+    "ubsan": true,
+    "tsan": false,
+    "benchmark": false
+  },
+  "readOnly": [],
+  "stages": [
+    {
+      "title": "Who is silent?"
+    },
+    {
+      "title": "Everybody is different"
+    },
+    {
+      "title": "A million heartbeats"
+    }
+  ]
+}

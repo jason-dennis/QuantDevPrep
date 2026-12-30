@@ -8,6 +8,9 @@ import './styles.css';
 import { lazy, StrictMode, Suspense } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Link, Redirect, Route, Switch } from 'wouter';
+import { RunningBar } from './interviews/Clock.tsx';
+import { InterviewPage } from './interviews/InterviewPage.tsx';
+import { InterviewsPage } from './interviews/InterviewsPage.tsx';
 import { AddProblemPage } from './pages/AddProblemPage.tsx';
 import { DashboardPage } from './pages/DashboardPage.tsx';
 import { ProblemsPage } from './pages/ProblemsPage.tsx';
@@ -22,6 +25,7 @@ const ChallengePage = lazy(() => import('./trading/ChallengePage.tsx'));
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
+    <RunningBar />
     <Switch>
       <Route path="/"><Redirect to="/dashboard" replace /></Route>
       <Route path="/problems" component={ProblemsPage} />
@@ -32,6 +36,8 @@ createRoot(document.getElementById('root')!).render(
       <Route path="/problems/:id">{({ id }) => <Suspense><WorkspacePage key={id} id={id} /></Suspense>}</Route>
       <Route path="/trading" component={TradingPage} />
       <Route path="/trading/:id">{({ id }) => <Suspense><ChallengePage key={id} id={id} /></Suspense>}</Route>
+      <Route path="/interview" component={InterviewsPage} />
+      <Route path="/interview/:number">{({ number }) => <InterviewPage key={number} number={number} />}</Route>
       <Route>
         <Page section={null} title="Page not found">
           <Message title="There is nothing at this address"><Link className="button" href="/problems">Go to problems</Link></Message>
