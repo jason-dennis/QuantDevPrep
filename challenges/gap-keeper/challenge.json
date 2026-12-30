@@ -1,0 +1,79 @@
+{
+  "formatVersion": 1,
+  "id": "gap-keeper",
+  "title": "Two Lines",
+  "language": "cpp",
+  "difficulty": "Hard",
+  "summary": "The exchange sends every packet on two lines, and both lose some. Wait for the other line, ask again, or go on without it?",
+  "timeLimitSeconds": 10,
+  "sets": {
+    "practice": {
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "baseline": -25.944904,
+      "reference": -3.937651
+    },
+    "score": {
+      "seeds": [
+        1001,
+        1002,
+        1003,
+        1004,
+        1005,
+        1006,
+        1007,
+        1008,
+        1009,
+        1010,
+        1011,
+        1012,
+        1013,
+        1014,
+        1015,
+        1016,
+        1017,
+        1018,
+        1019,
+        1020
+      ],
+      "baseline": -25.596614,
+      "reference": -3.495057
+    },
+    "final": {
+      "seeds": [
+        5001,
+        5002,
+        5003,
+        5004,
+        5005,
+        5006,
+        5007,
+        5008,
+        5009,
+        5010,
+        5011,
+        5012,
+        5013,
+        5014,
+        5015,
+        5016,
+        5017,
+        5018,
+        5019,
+        5020
+      ],
+      "baseline": -25.646812,
+      "reference": -3.641907
+    }
+  }
+}

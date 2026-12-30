@@ -1,0 +1,79 @@
+{
+  "formatVersion": 1,
+  "id": "py-signal-mix",
+  "title": "Weak Signals",
+  "language": "python",
+  "difficulty": "Hard",
+  "summary": "You have 30 signals for 60 shares. Most of them are useless, some say the same, and some stop working. Make one good forecast out of them.",
+  "timeLimitSeconds": 20,
+  "sets": {
+    "practice": {
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "baseline": 4.13168,
+      "reference": 5.916633
+    },
+    "score": {
+      "seeds": [
+        1001,
+        1002,
+        1003,
+        1004,
+        1005,
+        1006,
+        1007,
+        1008,
+        1009,
+        1010,
+        1011,
+        1012,
+        1013,
+        1014,
+        1015,
+        1016,
+        1017,
+        1018,
+        1019,
+        1020
+      ],
+      "baseline": 4.163808,
+      "reference": 5.839296
+    },
+    "final": {
+      "seeds": [
+        5001,
+        5002,
+        5003,
+        5004,
+        5005,
+        5006,
+        5007,
+        5008,
+        5009,
+        5010,
+        5011,
+        5012,
+        5013,
+        5014,
+        5015,
+        5016,
+        5017,
+        5018,
+        5019,
+        5020
+      ],
+      "baseline": 4.326633,
+      "reference": 5.540793
+    }
+  }
+}

@@ -21,7 +21,7 @@ Most practice sites ask you for one function and then stop. Real design intervie
 - **Problems in stages.** You build something small. When it passes, the next requirement appears, and your own code has to survive it.
 - **More than a green tick.** C++ solutions also run with AddressSanitizer and UBSan, and the concurrency problems with ThreadSanitizer. So a data race fails the stage even if all tests pass.
 - **Latency, not only correctness.** 17 of the C++ problems have a benchmark that shows p50, p99 and throughput.
-- **Trading strategies with a score.** In 6 challenges there is no right or wrong. Your strategy trades in a simulated market, and better decisions get more points.
+- **Trading strategies with a score.** In 13 challenges there is no right or wrong. Your strategy trades in a simulated market, and better decisions get more points.
 - **On your own computer.** There is no account and no cloud. After the installation, it works offline.
 
 ## Problems
@@ -61,11 +61,18 @@ A problem is right or wrong. A challenge has no perfect solution: you write a tr
 | Challenge | Language | Difficulty | What you decide |
 |---|---|---|---|
 | Venue Router | C++ | Medium | How to divide an order between five exchanges |
+| Message Budget | C++ | Medium | Which orders and cancels are worth one of your 20 messages per second |
+| Place in the Queue | C++ | Medium | When to wait for a good price, and when to buy at once |
 | Index and Basket | C++ | Hard | When an index and its 2,000 shares do not fit together |
 | Quote Maker | C++ | Hard | At which prices you buy and sell, all day long |
+| Slow Publisher | C++ | Hard | Which of 30,000 prices your customers need next |
+| Two Lines | C++ | Hard | Whether to wait for a lost packet, ask again, or go on |
 | Linked Shares | Python | Medium | When one of two related shares is too expensive |
 | The Big Order | Python | Medium | How fast to sell 200,000 shares |
+| Nervous Hedge | Python | Medium | How often to protect an option with shares |
+| Which Price Is Right | Python | Medium | Which of five price sources you can trust |
 | Calm Portfolio | Python | Hard | How to divide your money between 20 shares |
+| Weak Signals | Python | Hard | How to make one forecast out of 30 signals |
 
 **The points** compare the average result of your strategy with two others. A simple strategy gets 0 points, and the reference strategy gets 100. You never get less than 0, but more than 100 is possible, because the reference is not perfect.
 
@@ -207,7 +214,7 @@ The browser tests need Chrome and are skipped without it. The checks with NumPy 
 | `server/` | The API, the database and the runners: Fastify and SQLite |
 | `cpp/`, `python/` | The small libraries that the problems and challenges use: tests, benchmarks and scores |
 | `problems/` | The 74 bundled problems |
-| `challenges/` | The 6 trading challenges |
+| `challenges/` | The 13 trading challenges |
 
 ## Licence
 

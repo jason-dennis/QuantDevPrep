@@ -1,0 +1,59 @@
+{
+  "formatVersion": 1,
+  "id": "busy-reader",
+  "title": "Slow Publisher",
+  "language": "cpp",
+  "difficulty": "Hard",
+  "summary": "Prices for 30,000 shares and options change faster than you can publish them. Decide which one your customers need next.",
+  "timeLimitSeconds": 10,
+  "sets": {
+    "practice": {
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "baseline": -2.195046,
+      "reference": -0.416569
+    },
+    "score": {
+      "seeds": [
+        1001,
+        1002,
+        1003,
+        1004,
+        1005,
+        1006,
+        1007,
+        1008,
+        1009,
+        1010
+      ],
+      "baseline": -2.19508,
+      "reference": -0.420543
+    },
+    "final": {
+      "seeds": [
+        5001,
+        5002,
+        5003,
+        5004,
+        5005,
+        5006,
+        5007,
+        5008,
+        5009,
+        5010
+      ],
+      "baseline": -2.182462,
+      "reference": -0.414193
+    }
+  }
+}

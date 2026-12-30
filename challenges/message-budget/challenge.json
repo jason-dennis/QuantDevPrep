@@ -1,0 +1,79 @@
+{
+  "formatVersion": 1,
+  "id": "message-budget",
+  "title": "Message Budget",
+  "language": "cpp",
+  "difficulty": "Medium",
+  "summary": "The exchange accepts only 20 messages per second. Decide which orders and cancels are worth one, and when it is better to wait.",
+  "timeLimitSeconds": 15,
+  "sets": {
+    "practice": {
+      "seeds": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ],
+      "baseline": 3.281457,
+      "reference": 10.540794
+    },
+    "score": {
+      "seeds": [
+        1001,
+        1002,
+        1003,
+        1004,
+        1005,
+        1006,
+        1007,
+        1008,
+        1009,
+        1010,
+        1011,
+        1012,
+        1013,
+        1014,
+        1015,
+        1016,
+        1017,
+        1018,
+        1019,
+        1020
+      ],
+      "baseline": 3.494881,
+      "reference": 10.647507
+    },
+    "final": {
+      "seeds": [
+        5001,
+        5002,
+        5003,
+        5004,
+        5005,
+        5006,
+        5007,
+        5008,
+        5009,
+        5010,
+        5011,
+        5012,
+        5013,
+        5014,
+        5015,
+        5016,
+        5017,
+        5018,
+        5019,
+        5020
+      ],
+      "baseline": 3.297732,
+      "reference": 10.560866
+    }
+  }
+}
