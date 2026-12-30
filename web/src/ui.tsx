@@ -11,6 +11,7 @@ const ICONS = {
   dash: 'M4 8h8',
   down: 'M4 6l4 4 4-4',
   right: 'M6 4l4 4-4 4',
+  left: 'M10 4L6 8l4 4',
   warn: 'M8 2.5l6 11H2zM8 6.5v3.2M8 11.6v.1',
   up: 'M8 13V3M4 7l4-4 4 4',
   lower: 'M8 3v10M4 9l4 4 4-4',
@@ -46,6 +47,7 @@ const SECTIONS: { id: Section; label: string; href: string; icon: IconName }[] =
   { id: 'problems', label: 'Problems', href: '/problems', icon: 'list' },
   { id: 'trading', label: 'Trading', href: '/trading', icon: 'chart' },
   { id: 'interview', label: 'Interview', href: '/interview', icon: 'clock' },
+  { id: 'drills', label: 'Drills', href: '/drills/quiz', icon: 'cards' },
   { id: 'submissions', label: 'Submissions', href: '/submissions', icon: 'history' },
   { id: 'add', label: 'Add problem', href: '/add', icon: 'plus' },
 ];

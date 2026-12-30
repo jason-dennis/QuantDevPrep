@@ -1,0 +1,353 @@
+{
+  "formatVersion": 1,
+  "id": "algorithms",
+  "title": "Data Structures and Algorithms",
+  "questions": [
+    {
+      "id": "algorithms-01",
+      "type": "choice",
+      "question": "What is the average time to find a key in a hash table, and what is the worst case?",
+      "options": [
+        "O(1) on average, O(n) in the worst case",
+        "O(1) on average, O(log n) in the worst case",
+        "O(log n) on average, O(n) in the worst case",
+        "O(1) in all cases, if the table is large enough"
+      ],
+      "answer": 0,
+      "explanation": "In the worst case, all keys have the same place. A bad hash function, or somebody who chooses the keys on purpose, can cause this."
+    },
+    {
+      "id": "algorithms-02",
+      "type": "choice",
+      "question": "You need the smallest element again and again, while new ones arrive. Which structure fits best?",
+      "options": [
+        "A heap",
+        "A sorted array",
+        "A hash table",
+        "A linked list"
+      ],
+      "answer": 0,
+      "explanation": "Adding and removing the smallest one takes O(log n), and looking at it O(1). If you also have to remove any other element, use a balanced tree or a heap that knows the positions."
+    },
+    {
+      "id": "algorithms-03",
+      "type": "number",
+      "question": "How many comparisons does a binary search need at most in a sorted array with 1,000,000 elements?",
+      "answer": 20,
+      "tolerance": 0,
+      "explanation": "2^20 is 1,048,576. Each step throws away half of the elements."
+    },
+    {
+      "id": "algorithms-04",
+      "type": "choice",
+      "question": "What is the complexity of building a heap out of n elements in one go?",
+      "options": [
+        "O(n)",
+        "O(n log n)",
+        "O(log n)",
+        "O(n^2)"
+      ],
+      "answer": 0,
+      "explanation": "Most elements are near the bottom and move only a few steps. Adding them one by one would be O(n log n)."
+    },
+    {
+      "id": "algorithms-05",
+      "type": "choice",
+      "question": "Which sort is stable?",
+      "options": [
+        "Merge sort",
+        "Heap sort",
+        "Quick sort",
+        "Selection sort with swaps"
+      ],
+      "answer": 0,
+      "explanation": "Stable means that equal elements keep their order. In C++, `std::stable_sort` guarantees it, and `std::sort` does not."
+    },
+    {
+      "id": "algorithms-06",
+      "type": "text",
+      "question": "What is the output?\n```\nstd::vector<int> v = {5, 1, 4, 2, 3};\nstd::nth_element(v.begin(), v.begin() + 2, v.end());\nstd::cout << v[2];\n```",
+      "answer": "3",
+      "explanation": "The element at this place is the one that a sorted vector would have there. This takes O(n) on average, so it is faster than sorting if you need only a median."
+    },
+    {
+      "id": "algorithms-07",
+      "type": "text",
+      "question": "What does this print?\n```\nstd::priority_queue<int> q;\nfor (int x : {3, 1, 4, 1, 5}) q.push(x);\nq.pop();\nstd::cout << q.top();\n```",
+      "answer": "4",
+      "explanation": "In C++, the largest element is on top. For the smallest, use `std::greater<int>`."
+    },
+    {
+      "id": "algorithms-08",
+      "type": "choice",
+      "question": "You want to know the sum of any range of an array that never changes. What is the fastest answer after preparation?",
+      "options": [
+        "O(1) with prefix sums",
+        "O(log n) with a segment tree",
+        "O(sqrt n) with blocks",
+        "O(n) with a simple loop"
+      ],
+      "answer": 0,
+      "explanation": "The sum from a to b is prefix[b] - prefix[a]. If the array changes, use a Fenwick tree or a segment tree."
+    },
+    {
+      "id": "algorithms-09",
+      "type": "choice",
+      "question": "How long does an update and a query take in a Fenwick tree?",
+      "options": [
+        "O(log n) for both",
+        "O(1) for the update, O(n) for the query",
+        "O(n) for the update, O(1) for the query",
+        "O(sqrt n) for both"
+      ],
+      "answer": 0,
+      "explanation": "It needs only one array, and very little code."
+    },
+    {
+      "id": "algorithms-10",
+      "type": "choice",
+      "question": "What does Dijkstra's algorithm need to be correct?",
+      "options": [
+        "No edge has a negative length",
+        "The graph has no cycles",
+        "The graph is not directed",
+        "All edges have the same length"
+      ],
+      "answer": 0,
+      "explanation": "With negative edges, use Bellman-Ford. If all edges have the same length, a breadth-first search is enough."
+    },
+    {
+      "id": "algorithms-11",
+      "type": "choice",
+      "question": "How do you find the shortest path in a maze in which every step costs the same?",
+      "options": [
+        "Breadth-first search",
+        "Depth-first search",
+        "Binary search",
+        "Topological sort"
+      ],
+      "answer": 0,
+      "explanation": "It visits all places with distance 1, then 2, and so on. The first time it reaches the goal, the path is the shortest."
+    },
+    {
+      "id": "algorithms-12",
+      "type": "choice",
+      "question": "What is a topological order?",
+      "options": [
+        "In a directed graph without cycles, each node comes after all it needs",
+        "In a tree, each node comes after both of its children and their nodes",
+        "In a weighted graph, the nodes are sorted by the distance from the start",
+        "In any graph, the nodes are sorted by the number of their neighbours"
+      ],
+      "answer": 0,
+      "explanation": "Examples are the order of building files, or of the formulas in a sheet. If there is a cycle, no such order exists."
+    },
+    {
+      "id": "algorithms-13",
+      "type": "choice",
+      "question": "Which problem does union-find solve?",
+      "options": [
+        "Are two elements in the same group, while groups are merged?",
+        "Which elements are in both of two sorted lists?",
+        "What is the shortest connection between two elements?",
+        "Which element occurs more often than all others?"
+      ],
+      "answer": 0,
+      "explanation": "With path compression and union by size, both operations take almost constant time."
+    },
+    {
+      "id": "algorithms-14",
+      "type": "choice",
+      "question": "What is the space that merge sort needs in addition to an array of n elements?",
+      "options": [
+        "O(n)",
+        "O(1)",
+        "O(log n)",
+        "O(n log n)"
+      ],
+      "answer": 0,
+      "explanation": "Merging needs a second array. Heap sort needs only O(1)."
+    },
+    {
+      "id": "algorithms-15",
+      "type": "choice",
+      "question": "You have 10 billion numbers in a file, and 1 GB of memory. How do you sort them?",
+      "options": [
+        "Sort parts that fit into memory, write them, and merge all parts",
+        "Read the file 10 billion times and take the smallest number each time",
+        "Load everything into a hash table and read it in the right order",
+        "Use quick sort directly on the file with random access"
+      ],
+      "answer": 0,
+      "explanation": "This is an external merge sort. The merge needs only a small buffer for each part, and a heap to find the smallest one."
+    },
+    {
+      "id": "algorithms-16",
+      "type": "choice",
+      "question": "How do you find the 100 largest of 1 billion numbers with little memory?",
+      "options": [
+        "A min-heap with 100 elements",
+        "A max-heap with all elements",
+        "A hash table with 100 elements",
+        "A sorted list of all elements"
+      ],
+      "answer": 0,
+      "explanation": "If a new number is larger than the smallest in the heap, replace that one. O(n log 100) time and O(100) memory."
+    },
+    {
+      "id": "algorithms-17",
+      "type": "choice",
+      "question": "What is the running time of this code?\n```\nfor (int i = 1; i < n; i *= 2)\n    for (int j = 0; j < i; ++j) work();\n```",
+      "options": [
+        "O(n)",
+        "O(n log n)",
+        "O(log n)",
+        "O(n^2)"
+      ],
+      "answer": 0,
+      "explanation": "1 + 2 + 4 + ... + n/2 is less than n."
+    },
+    {
+      "id": "algorithms-18",
+      "type": "choice",
+      "question": "`f(n)` calls itself twice with `n / 2` and does O(n) work besides. What is the running time?",
+      "options": [
+        "O(n log n)",
+        "O(n)",
+        "O(n^2)",
+        "O(log n)"
+      ],
+      "answer": 0,
+      "explanation": "There are log n levels, and each level costs O(n) in total. This is merge sort."
+    },
+    {
+      "id": "algorithms-19",
+      "type": "choice",
+      "question": "You need an LRU cache where `get` and `put` take O(1). What do you use?",
+      "options": [
+        "A hash table and a doubly linked list",
+        "A hash table and a heap with timestamps",
+        "A balanced tree sorted by the last use",
+        "Two stacks and a counter for each key"
+      ],
+      "answer": 0,
+      "explanation": "The list has the order of use, and the table knows the node of each key."
+    },
+    {
+      "id": "algorithms-20",
+      "type": "number",
+      "question": "How many edges does a tree with 100 nodes have?",
+      "answer": 99,
+      "tolerance": 0,
+      "explanation": "Each node except the root has exactly one edge to its parent."
+    },
+    {
+      "id": "algorithms-21",
+      "type": "number",
+      "question": "How many different subsets does a set with 10 elements have?",
+      "answer": 1024,
+      "tolerance": 0,
+      "explanation": "Each element is in the subset or not: 2^10. This includes the empty set."
+    },
+    {
+      "id": "algorithms-22",
+      "type": "number",
+      "question": "A hash table has 1,000 places and a load factor limit of 0.75. After how many elements does it have to grow?",
+      "answer": 750,
+      "tolerance": 0,
+      "explanation": "The load factor is the number of elements divided by the number of places."
+    },
+    {
+      "id": "algorithms-23",
+      "type": "choice",
+      "question": "What is the difference between dynamic programming and simple recursion?",
+      "options": [
+        "Results of parts that occur several times are stored",
+        "It always uses loops and can never use recursion",
+        "It finds only an approximate and not the best solution",
+        "It works only for problems with numbers, not with text"
+      ],
+      "answer": 0,
+      "explanation": "Fibonacci with plain recursion needs exponential time, and with stored results O(n)."
+    },
+    {
+      "id": "algorithms-24",
+      "type": "choice",
+      "question": "When is a sorted array better than a balanced tree?",
+      "options": [
+        "Many searches and almost no changes",
+        "Many changes and almost no searches",
+        "The elements arrive in random order",
+        "The number of elements is not known"
+      ],
+      "answer": 0,
+      "explanation": "Both search in O(log n), but the array has no pointers and uses the cache much better."
+    },
+    {
+      "id": "algorithms-25",
+      "type": "open",
+      "question": "How would you store orders so that you can add, cancel by id, and find the best price fast?",
+      "points": [
+        "A map from id to the order, for cancelling in O(1).",
+        "Price levels in a sorted structure or an array by price, and the best one is known directly.",
+        "In each level, a linked list, so that an order can be removed from the middle in O(1)."
+      ],
+      "explanation": "This is an order book. An array of levels is faster if the prices stay in a small range."
+    },
+    {
+      "id": "algorithms-26",
+      "type": "open",
+      "question": "How do you find out whether a linked list has a cycle, with O(1) memory?",
+      "points": [
+        "Two pointers start at the head. One moves one step, the other two steps.",
+        "If they meet, there is a cycle. If the fast one reaches the end, there is none.",
+        "To find the beginning of the cycle, start again from the head and from the meeting point, one step each."
+      ],
+      "explanation": "This is Floyd's algorithm."
+    },
+    {
+      "id": "algorithms-27",
+      "type": "open",
+      "question": "You receive a stream of numbers and need the median at any time. How?",
+      "points": [
+        "Two heaps: the smaller half in a max-heap, the larger half in a min-heap.",
+        "Keep their sizes equal, or different by at most one.",
+        "The median is on top of one of them, or the average of both tops. Adding takes O(log n)."
+      ],
+      "explanation": "For a sliding window, old numbers also have to go. Then two balanced trees are easier."
+    },
+    {
+      "id": "algorithms-28",
+      "type": "open",
+      "question": "You need the maximum of the last k values in a stream. How do you do this in O(1) on average per value?",
+      "points": [
+        "Keep a deque of candidates whose values get smaller from front to back.",
+        "Before adding a new value, remove all smaller ones from the back. They can never be the maximum again.",
+        "Remove the front if it is too old. The front is always the maximum."
+      ],
+      "explanation": "Each value is added once and removed once."
+    },
+    {
+      "id": "algorithms-29",
+      "type": "open",
+      "question": "What questions do you ask before you choose a data structure?",
+      "points": [
+        "Which operations are there, and how often is each one called?",
+        "How many elements are there, and do they fit into the cache?",
+        "Is an order needed, do elements have to be found by several keys, and may the worst case be slow?"
+      ],
+      "explanation": "Write the operations with their numbers first. Then the choice is usually clear."
+    },
+    {
+      "id": "algorithms-30",
+      "type": "open",
+      "question": "Two sum: find two numbers in an array with a given sum. Compare the solutions.",
+      "points": [
+        "Two loops: O(n^2) time, O(1) memory.",
+        "Sort, and move two pointers from both ends: O(n log n) time.",
+        "A hash set of the numbers seen until now: O(n) time and O(n) memory."
+      ],
+      "explanation": "Ask whether the same element may be used twice, and whether there can be several answers."
+    }
+  ]
+}

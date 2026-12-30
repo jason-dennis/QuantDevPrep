@@ -1,0 +1,335 @@
+{
+  "formatVersion": 1,
+  "id": "statistics",
+  "title": "Statistics and Research",
+  "questions": [
+    {
+      "id": "statistics-01",
+      "type": "number",
+      "question": "The standard deviation of daily returns is 1 percent. What is it per year with 252 days, in percent?",
+      "answer": 15.87,
+      "tolerance": 0.1,
+      "explanation": "Variances of independent days add up, so the standard deviation grows with the square root: 1 * sqrt(252)."
+    },
+    {
+      "id": "statistics-02",
+      "type": "number",
+      "question": "You want to halve the standard error of an average. How many times as much data do you need?",
+      "answer": 4,
+      "tolerance": 0,
+      "explanation": "The standard error is the standard deviation divided by sqrt(n)."
+    },
+    {
+      "id": "statistics-03",
+      "type": "choice",
+      "question": "What does a p-value of 0.03 mean?",
+      "options": [
+        "If there were no effect, such a result would occur in 3 percent of cases",
+        "The probability that there is no effect is 3 percent",
+        "The effect has a size of 3 percent of the standard deviation",
+        "The probability that the result can be repeated is 97 percent"
+      ],
+      "answer": 0,
+      "explanation": "It says nothing about how likely the effect itself is. For that, you need to know how likely it was before the test."
+    },
+    {
+      "id": "statistics-04",
+      "type": "number",
+      "question": "You test 100 signals that are pure noise, with a limit of 5 percent. How many look significant on average?",
+      "answer": 5,
+      "tolerance": 0,
+      "explanation": "This is multiple testing. With the Bonferroni correction, the limit for each test would be 0.05 / 100."
+    },
+    {
+      "id": "statistics-05",
+      "type": "choice",
+      "question": "What does a correlation of 0 between X and Y say?",
+      "options": [
+        "There is no linear relation, but there can be another one",
+        "X and Y are independent of each other in every way",
+        "X and Y have the same variance, but different averages",
+        "One of the two is constant and does not change"
+      ],
+      "answer": 0,
+      "explanation": "Example: X is symmetric around 0, and Y = X * X. Y depends completely on X, but the correlation is 0."
+    },
+    {
+      "id": "statistics-06",
+      "type": "number",
+      "question": "Two shares have a volatility of 20 percent each and a correlation of 0. What is the volatility of a portfolio with half of the money in each, in percent?",
+      "answer": 14.14,
+      "tolerance": 0.05,
+      "explanation": "20 / sqrt(2). This is why spreading the money helps."
+    },
+    {
+      "id": "statistics-07",
+      "type": "number",
+      "question": "And with a correlation of 1, in percent?",
+      "answer": 20,
+      "tolerance": 0,
+      "explanation": "Both do the same, so nothing is won."
+    },
+    {
+      "id": "statistics-08",
+      "type": "number",
+      "question": "What is the Sharpe ratio per year if the average daily return is 0.1 percent, the daily volatility is 1 percent, there are 252 days, and the interest rate is 0?",
+      "answer": 1.587,
+      "tolerance": 0.01,
+      "explanation": "0.1 / 1 * sqrt(252)."
+    },
+    {
+      "id": "statistics-09",
+      "type": "choice",
+      "question": "What is overfitting?",
+      "options": [
+        "The model has learned the noise of the data that it has seen",
+        "The model is too simple to describe the data at all",
+        "The model was trained on data that is too new",
+        "The model needs more memory than the computer has"
+      ],
+      "answer": 0,
+      "explanation": "It looks great on the old data and is bad on new data."
+    },
+    {
+      "id": "statistics-10",
+      "type": "choice",
+      "question": "Why must you not mix the days randomly when you split a time series into training and test data?",
+      "options": [
+        "The model would be trained with days after the ones it is tested on",
+        "The model would get too few examples of each month and year",
+        "The random numbers would make the result different each time",
+        "The calculation would take much longer than with sorted days"
+      ],
+      "answer": 0,
+      "explanation": "Neighbouring days are also similar, so the test data is not really new. Always train on the past and test on the future, with a gap between them."
+    },
+    {
+      "id": "statistics-11",
+      "type": "choice",
+      "question": "What does a regularization such as ridge do?",
+      "options": [
+        "It makes the coefficients smaller, which helps against noise",
+        "It removes all extreme values from the data before fitting",
+        "It adds more variables until the error is small enough",
+        "It makes sure that the errors have a normal distribution"
+      ],
+      "answer": 0,
+      "explanation": "A little bias is accepted for a lot less variance. Lasso also sets some coefficients to exactly 0."
+    },
+    {
+      "id": "statistics-12",
+      "type": "choice",
+      "question": "Two variables of a regression are almost the same. What happens?",
+      "options": [
+        "Their coefficients become unstable, and their errors get large",
+        "The regression cannot be calculated and gives an error",
+        "The predictions of the model become completely wrong",
+        "The model automatically uses only one of the two"
+      ],
+      "answer": 0,
+      "explanation": "The sum of both effects is well known, but not how it is divided between them. The predictions can still be good."
+    },
+    {
+      "id": "statistics-13",
+      "type": "choice",
+      "question": "What does R squared = 0.02 mean for a model that predicts daily returns of shares?",
+      "options": [
+        "It can be very valuable, because returns are mostly noise",
+        "It is useless, because 98 percent is not explained",
+        "It has a mistake, because the value must be above 0.5",
+        "It is right in 2 percent of all cases"
+      ],
+      "answer": 0,
+      "explanation": "A correlation of about 0.14 for daily returns would be excellent. If it looks much better than that, look for a mistake."
+    },
+    {
+      "id": "statistics-14",
+      "type": "choice",
+      "question": "What is survivorship bias?",
+      "options": [
+        "The data contains only companies that still exist today",
+        "The data contains only days on which the market has risen",
+        "The data is older than the companies that are studied",
+        "The data has more large companies than small ones"
+      ],
+      "answer": 0,
+      "explanation": "Those that went bankrupt are missing, so the past looks better than it was."
+    },
+    {
+      "id": "statistics-15",
+      "type": "choice",
+      "question": "What does the central limit theorem say?",
+      "options": [
+        "The average of many independent values is almost normally distributed",
+        "Every large amount of data has almost a normal distribution",
+        "The average of many values is always equal to the true average",
+        "The largest of many independent values is normally distributed"
+      ],
+      "answer": 0,
+      "explanation": "The values themselves can have almost any distribution, but the variance must be finite."
+    },
+    {
+      "id": "statistics-16",
+      "type": "choice",
+      "question": "Returns of shares have fat tails. What does this mean?",
+      "options": [
+        "Extreme days occur more often than in a normal distribution",
+        "Large companies have larger returns than small ones",
+        "The returns are positive more often than negative",
+        "The volatility is the same on all days of the year"
+      ],
+      "answer": 0,
+      "explanation": "A day with 5 standard deviations should occur once in thousands of years. In reality, it occurs every few years."
+    },
+    {
+      "id": "statistics-17",
+      "type": "number",
+      "question": "A strategy earns 10 percent and then loses 10 percent. What is left of 100 euros?",
+      "answer": 99,
+      "tolerance": 0,
+      "explanation": "100 * 1.1 * 0.9 = 99. Volatility costs money: about half of the variance per period."
+    },
+    {
+      "id": "statistics-18",
+      "type": "number",
+      "question": "An account falls by 50 percent. By how many percent does it have to rise to be back?",
+      "answer": 100,
+      "tolerance": 0,
+      "explanation": "From 50 to 100. This is why large losses are so bad."
+    },
+    {
+      "id": "statistics-19",
+      "type": "choice",
+      "question": "What is the information coefficient of a signal?",
+      "options": [
+        "The correlation between the forecast and what happened later",
+        "The part of days on which the signal had the right sign",
+        "The profit of the signal divided by its trading costs",
+        "The number of independent signals in a portfolio"
+      ],
+      "answer": 0,
+      "explanation": "Values of 0.02 to 0.05 are already good for shares."
+    },
+    {
+      "id": "statistics-20",
+      "type": "number",
+      "question": "The fundamental law of active management says that the information ratio is about IC * sqrt(number of independent bets). With an IC of 0.05 and 400 bets, what is it?",
+      "answer": 1,
+      "tolerance": 0,
+      "explanation": "0.05 * 20. Being a little right very often is worth as much as being very right rarely."
+    },
+    {
+      "id": "statistics-21",
+      "type": "choice",
+      "question": "What is the difference between a standard deviation and a standard error?",
+      "options": [
+        "The first is the spread of the data, the second of an estimate",
+        "The first is for populations, the second is for normal distributions",
+        "The first uses n, and the second uses n - 1 in the formula",
+        "The first is always smaller than the second one"
+      ],
+      "answer": 0,
+      "explanation": "With more data, the standard deviation stays about the same, and the standard error gets smaller."
+    },
+    {
+      "id": "statistics-22",
+      "type": "choice",
+      "question": "What is a stationary time series?",
+      "options": [
+        "Its average, variance and autocorrelation do not change over time",
+        "Its values stay between two fixed limits all the time",
+        "Its values are independent of each other on all days",
+        "Its values rise or fall by the same amount every day"
+      ],
+      "answer": 0,
+      "explanation": "Prices are usually not stationary, but returns almost are. Two prices that are not stationary can show a regression that is pure luck."
+    },
+    {
+      "id": "statistics-23",
+      "type": "number",
+      "question": "You flip a coin 100 times and get 60 heads. How many standard deviations is this from a fair coin?",
+      "answer": 2,
+      "tolerance": 0,
+      "explanation": "The average is 50, and the standard deviation is sqrt(100 * 0.25) = 5."
+    },
+    {
+      "id": "statistics-24",
+      "type": "choice",
+      "question": "Which estimate is less sensitive to a few wrong prices?",
+      "options": [
+        "The median",
+        "The mean",
+        "The variance",
+        "The maximum"
+      ],
+      "answer": 0,
+      "explanation": "One price that is 100 times too large changes the mean completely, but the median almost not at all."
+    },
+    {
+      "id": "statistics-25",
+      "type": "open",
+      "question": "How would you check whether a new trading idea is real?",
+      "points": [
+        "Write down the idea and the test before you look at the result.",
+        "Test it on data that was not used to find it, and after realistic costs.",
+        "Count how many ideas you have tried, and ask why the effect should exist and who loses the money."
+      ],
+      "explanation": "An effect that works only for one parameter value or one year is suspicious."
+    },
+    {
+      "id": "statistics-26",
+      "type": "open",
+      "question": "Explain bias and variance of a model.",
+      "points": [
+        "Bias: the model is too simple and is wrong in the same way every time.",
+        "Variance: the model changes a lot with other training data.",
+        "More flexible models have less bias and more variance. The error on new data is the smallest somewhere between."
+      ],
+      "explanation": "With very noisy data, such as returns, simple models often win."
+    },
+    {
+      "id": "statistics-27",
+      "type": "open",
+      "question": "What are the assumptions of a linear regression, and which are usually wrong for returns?",
+      "points": [
+        "The relation is linear, and the errors have the average 0 whatever the inputs are.",
+        "The errors are independent and have the same variance. Both are wrong: calm and wild times come in groups, and shares move together.",
+        "The coefficients can still be right, but the simple standard errors are too small."
+      ],
+      "explanation": "Robust standard errors, or groups by day, help."
+    },
+    {
+      "id": "statistics-28",
+      "type": "open",
+      "question": "Why is a Sharpe ratio of 3 in a backtest often 1 in reality?",
+      "points": [
+        "The best of many tried versions was chosen, and part of its result was luck.",
+        "Costs, the effect of own orders on the price, and delays were too optimistic.",
+        "The market changes, and others find the same effect."
+      ],
+      "explanation": "Look-ahead bias and survivorship bias are further reasons."
+    },
+    {
+      "id": "statistics-29",
+      "type": "open",
+      "question": "What is the difference between correlation and causation? Give an example from markets.",
+      "points": [
+        "Two things can move together because both have the same cause.",
+        "Example: shares of two banks rise together because of the interest rate. One does not cause the other.",
+        "For a forecast, a stable correlation can be enough. But it breaks when the cause changes."
+      ],
+      "explanation": "Ask what would happen to B if somebody changed only A."
+    },
+    {
+      "id": "statistics-30",
+      "type": "open",
+      "question": "How would you handle extreme values in a data set of prices?",
+      "points": [
+        "First find out whether they are mistakes or real. A crash is real, and a price of 0 is probably not.",
+        "Compare with other sources, with the neighbours in time, and with the volume.",
+        "Remove clear mistakes, limit the influence of the rest, and write down what was changed."
+      ],
+      "explanation": "If you simply throw away everything that is far away, you throw away the risk too."
+    }
+  ]
+}

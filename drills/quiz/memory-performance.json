@@ -1,0 +1,354 @@
+{
+  "formatVersion": 1,
+  "id": "memory-performance",
+  "title": "Memory and Performance",
+  "questions": [
+    {
+      "id": "memory-performance-01",
+      "type": "number",
+      "question": "How many bytes does a cache line have on usual x86 processors?",
+      "answer": 64,
+      "tolerance": 0,
+      "explanation": "Memory is always moved between the levels in whole lines. On Apple's ARM processors, it is 128."
+    },
+    {
+      "id": "memory-performance-02",
+      "type": "number",
+      "question": "How many `int` values of 4 bytes fit into one cache line of 64 bytes?",
+      "answer": 16,
+      "tolerance": 0,
+      "explanation": "So a loop over an array of ints has at most one cache miss for every 16 elements, and the prefetcher hides most of these."
+    },
+    {
+      "id": "memory-performance-03",
+      "type": "choice",
+      "question": "You read one random `int` from main memory. About how long does this take?",
+      "options": [
+        "100 nanoseconds",
+        "1 nanosecond",
+        "10 microseconds",
+        "1 millisecond"
+      ],
+      "answer": 0,
+      "explanation": "The first cache needs about 1 nanosecond, and main memory roughly 60 to 100. So one miss costs as much as hundreds of simple instructions."
+    },
+    {
+      "id": "memory-performance-04",
+      "type": "choice",
+      "question": "Why is a `std::vector` often faster than a `std::list`, also for inserting in the middle of short lists?",
+      "options": [
+        "Its elements are next to each other, so there are few cache misses",
+        "Its `insert` has a lower complexity than the one of the list",
+        "It never has to move elements, because it has free space",
+        "The list has to lock its nodes when it changes them"
+      ],
+      "answer": 0,
+      "explanation": "In a list, you first have to walk to the position, and each step can be a cache miss. Moving a few hundred bytes is very fast."
+    },
+    {
+      "id": "memory-performance-05",
+      "type": "choice",
+      "question": "What is false sharing?",
+      "options": [
+        "Two threads write to different variables in the same cache line",
+        "Two threads read the same variable without a lock between them",
+        "Two pointers have different types but point to the same address",
+        "Two processes use the same page, and one of them writes to it"
+      ],
+      "answer": 0,
+      "explanation": "The line jumps between the cores with every write, although nobody shares any data. `alignas(64)` or padding separates the variables."
+    },
+    {
+      "id": "memory-performance-06",
+      "type": "choice",
+      "question": "Why can the same loop be much faster over sorted data?\n```\nfor (int x : data) if (x >= 128) sum += x;\n```",
+      "options": [
+        "The branch is easy to predict",
+        "The data needs less memory after sorting",
+        "The additions can be done in fewer steps",
+        "The compiler sees that the data is sorted"
+      ],
+      "answer": 0,
+      "explanation": "With random data, the processor guesses wrong about half of the time, and each mistake costs about 15 to 20 cycles. Compilers often remove this branch completely."
+    },
+    {
+      "id": "memory-performance-07",
+      "type": "choice",
+      "question": "What is the usual cost of a mispredicted branch?",
+      "options": [
+        "About 15 cycles",
+        "About 1 cycle",
+        "About 1,000 cycles",
+        "About 100,000 cycles"
+      ],
+      "answer": 0,
+      "explanation": "The instructions that were started on the wrong path are thrown away, and the pipeline has to be filled again."
+    },
+    {
+      "id": "memory-performance-08",
+      "type": "choice",
+      "question": "What does a virtual call cost compared with a normal one?",
+      "options": [
+        "An indirect jump, and usually the compiler cannot inline it",
+        "A search in the class hierarchy that takes longer for deep ones",
+        "A lock on the virtual table while the method is running",
+        "Nothing at all, because modern compilers remove all of them"
+      ],
+      "answer": 0,
+      "explanation": "The jump itself is cheap if it is predicted. The lost inlining is often the larger cost, because the compiler can no longer optimize across the call."
+    },
+    {
+      "id": "memory-performance-09",
+      "type": "choice",
+      "question": "Why is dynamic memory avoided on the hot path of a trading system?",
+      "options": [
+        "The time of `malloc` varies a lot, and it may lock or call the kernel",
+        "Memory from `malloc` is always slower to read than the stack",
+        "The compiler cannot optimize a function that contains `new`",
+        "The heap is limited to a few megabytes for each process"
+      ],
+      "answer": 0,
+      "explanation": "The average is fast, but the worst case is not. Memory pools and buffers that are created at the start avoid it."
+    },
+    {
+      "id": "memory-performance-10",
+      "type": "choice",
+      "question": "In what order should you walk through `double m[1000][1000]`?",
+      "options": [
+        "Rows in the outer loop, columns in the inner loop",
+        "Columns in the outer loop, rows in the inner loop",
+        "It does not matter, because all elements are in one block",
+        "First the diagonal, because it is used by both loops"
+      ],
+      "answer": 0,
+      "explanation": "In C and C++, the elements of a row are next to each other. In the wrong order, almost every access is a new cache line."
+    },
+    {
+      "id": "memory-performance-11",
+      "type": "choice",
+      "question": "What is the difference between an array of structs and a struct of arrays?",
+      "options": [
+        "The second one keeps equal fields together, which helps loops over one field",
+        "The second one needs a pointer for each element, which costs memory",
+        "The first one can only be used for structs without a constructor",
+        "The first one is always faster, because an object is in one place"
+      ],
+      "answer": 0,
+      "explanation": "If a loop needs only the price of a million orders, the other fields would waste most of each cache line. If all fields are used together, an array of structs is better."
+    },
+    {
+      "id": "memory-performance-12",
+      "type": "choice",
+      "question": "What does the TLB store?",
+      "options": [
+        "Recent translations from virtual to physical addresses",
+        "Recent results of branches, to predict the next ones",
+        "Recent instructions that were already decoded",
+        "Recent cache lines that were changed by other cores"
+      ],
+      "answer": 0,
+      "explanation": "With huge pages of 2 MB, one entry covers much more memory, so there are fewer misses."
+    },
+    {
+      "id": "memory-performance-13",
+      "type": "choice",
+      "question": "What does this program part do wrong as a benchmark?\n```\nauto start = now();\nfor (int i = 0; i < 1000; ++i) calculate(i);\nauto time = now() - start;\n```",
+      "options": [
+        "The compiler may remove the calls, because nobody uses the results",
+        "The loop is too short, because a clock needs at least one second",
+        "The variable `i` is on the stack, which makes the loop slower",
+        "The clock is read twice, so the time counts double"
+      ],
+      "answer": 0,
+      "explanation": "Use the result, for example with a sum that is printed, or tools like `benchmark::DoNotOptimize`. It should also warm up first, and show more than an average."
+    },
+    {
+      "id": "memory-performance-14",
+      "type": "choice",
+      "question": "A system has a p99 latency of 50 microseconds. What does this mean?",
+      "options": [
+        "1 percent of all events take longer than 50 microseconds",
+        "99 percent of all events take exactly 50 microseconds",
+        "The average of the slowest 99 events is 50 microseconds",
+        "The system works correctly for 99 percent of the time"
+      ],
+      "answer": 0,
+      "explanation": "Averages hide the slow events. In trading, the slow moments are often the ones that matter, because then the market is busy."
+    },
+    {
+      "id": "memory-performance-15",
+      "type": "number",
+      "question": "You load data in 1 cache line per 5 nanoseconds, with 64 bytes each. How many gigabytes per second is this?",
+      "answer": 12.8,
+      "tolerance": 0.01,
+      "explanation": "64 bytes / 5 ns = 12.8 bytes per nanosecond, and this is the same as 12.8 GB per second."
+    },
+    {
+      "id": "memory-performance-16",
+      "type": "number",
+      "question": "Light needs about how many nanoseconds for 30 centimetres?",
+      "answer": 1,
+      "tolerance": 0.1,
+      "explanation": "Light travels about 30 cm per nanosecond in air, and about 20 cm in a glass fibre. This is why firms put their computers next to the exchange."
+    },
+    {
+      "id": "memory-performance-17",
+      "type": "number",
+      "question": "A processor with 4 GHz: how many cycles are in one microsecond?",
+      "answer": 4000,
+      "tolerance": 0,
+      "explanation": "4 cycles per nanosecond, and 1,000 nanoseconds in a microsecond."
+    },
+    {
+      "id": "memory-performance-18",
+      "type": "text",
+      "question": "What does this print on a system with 8-byte pointers and doubles?\n```\nstruct A { char c; };\nstruct B { char c; double d; };\nstruct C { double d; char c; };\nstd::cout << sizeof(A) << \" \" << sizeof(B) << \" \" << sizeof(C);\n```",
+      "answer": "1 16 16",
+      "explanation": "Also at the end, there is padding, so that in an array every `d` is at an address that can be divided by 8."
+    },
+    {
+      "id": "memory-performance-19",
+      "type": "choice",
+      "question": "What does `-O2` allow the compiler to do with a loop that writes to memory which nobody reads?",
+      "options": [
+        "Remove it completely",
+        "Only make it run in parallel",
+        "Only unroll it a few times",
+        "Nothing, because memory is visible"
+      ],
+      "answer": 0,
+      "explanation": "The compiler must keep only the behaviour that can be observed: input, output, volatile and atomic operations."
+    },
+    {
+      "id": "memory-performance-20",
+      "type": "choice",
+      "question": "What does `volatile` do in C++?",
+      "options": [
+        "Every read and write really happens, but it is not made for threads",
+        "It makes reads and writes atomic, like a fast `std::atomic`",
+        "It keeps the variable in a register, so that it is fast",
+        "It stops other threads from changing the variable"
+      ],
+      "answer": 0,
+      "explanation": "It is for memory that belongs to a device. For threads, use `std::atomic`."
+    },
+    {
+      "id": "memory-performance-21",
+      "type": "choice",
+      "question": "Which container is best if you add at the end, remove at the front, and want few allocations?",
+      "options": [
+        "A ring buffer with a fixed size",
+        "A `std::list` with one node per element",
+        "A `std::vector` with `erase(begin())`",
+        "A `std::map` with a growing number as key"
+      ],
+      "answer": 0,
+      "explanation": "A ring buffer needs no allocation after the start, and all elements are in one block. If the size is a power of two, the position is only a bit operation."
+    },
+    {
+      "id": "memory-performance-22",
+      "type": "choice",
+      "question": "Why is a hash table with open addressing often faster than `std::unordered_map`?",
+      "options": [
+        "It has no nodes, so a search stays in one or two cache lines",
+        "It needs no hash function, because the position is the key",
+        "It never has collisions, because every key has its own place",
+        "It is sorted, so that a binary search can be used"
+      ],
+      "answer": 0,
+      "explanation": "`std::unordered_map` needs one allocation per element, and each search follows at least one pointer."
+    },
+    {
+      "id": "memory-performance-23",
+      "type": "choice",
+      "question": "What is the first thing you do when a program is too slow?",
+      "options": [
+        "Measure where the time goes",
+        "Rewrite the inner loop with SIMD",
+        "Replace all maps with hash maps",
+        "Use more threads for the main loop"
+      ],
+      "answer": 0,
+      "explanation": "Our guesses about slow code are often wrong. A profiler such as `perf` shows it in minutes."
+    },
+    {
+      "id": "memory-performance-24",
+      "type": "choice",
+      "question": "What does the `likely` in `if (x) [[likely]]` do?",
+      "options": [
+        "It lets the compiler place the common path in a straight line",
+        "It tells the branch predictor of the processor what to guess",
+        "It removes the check if the condition is almost always true",
+        "It runs both paths and takes the right result at the end"
+      ],
+      "answer": 0,
+      "explanation": "The hot code stays together in the instruction cache, without a jump. The predictor learns at runtime by itself."
+    },
+    {
+      "id": "memory-performance-25",
+      "type": "open",
+      "question": "Explain what happens step by step when a program reads one byte that is in no cache.",
+      "points": [
+        "The virtual address is translated. If it is not in the TLB, the page tables are read.",
+        "The caches L1, L2 and L3 are asked one after the other, and all of them miss.",
+        "Main memory sends the whole cache line, and it is stored in the caches."
+      ],
+      "explanation": "If the page is not in memory at all, there is also a page fault, and the kernel has to help. This is far slower."
+    },
+    {
+      "id": "memory-performance-26",
+      "type": "open",
+      "question": "Name three ways to make the slowest 1 percent of a program faster.",
+      "points": [
+        "No allocations and no system calls on the hot path.",
+        "Threads that are pinned to their own cores, so that nobody interrupts them.",
+        "Touch and warm up all memory at the start, so that there are no page faults and cold caches."
+      ],
+      "explanation": "Others: no locks that others hold for long, logging in another thread, and turning off the energy saving of the processor."
+    },
+    {
+      "id": "memory-performance-27",
+      "type": "open",
+      "question": "Why can adding an element to a `std::vector` be called O(1), although it sometimes copies everything?",
+      "points": [
+        "The memory grows by a factor, such as 2, and not by a fixed number.",
+        "So copies get rarer as the vector grows, and all copies together are at most about 2n.",
+        "This is amortized: the average over many calls, not a promise for a single one."
+      ],
+      "explanation": "For the hot path, a single slow call can be a problem. Use `reserve`."
+    },
+    {
+      "id": "memory-performance-28",
+      "type": "open",
+      "question": "What is a memory pool, and when does it help?",
+      "points": [
+        "It gets one large block at the start and gives away pieces of the same size.",
+        "Taking and giving back is only a change of one pointer in a free list.",
+        "The time is always the same, and the objects are close together."
+      ],
+      "explanation": "It fits for objects of the same type that come and go often, such as orders."
+    },
+    {
+      "id": "memory-performance-29",
+      "type": "open",
+      "question": "What is SIMD, and what stops a compiler from using it?",
+      "points": [
+        "One instruction works on several values, for example 8 floats at the same time.",
+        "Pointers that may overlap, branches and function calls in the loop make it difficult.",
+        "A sum of floats needs `-ffast-math`, because another order gives another result."
+      ],
+      "explanation": "Data without gaps, in arrays of a simple type, helps the most."
+    },
+    {
+      "id": "memory-performance-30",
+      "type": "open",
+      "question": "You replaced an algorithm with O(n) by one with O(log n), and the program got slower. How is this possible?",
+      "points": [
+        "For small n, the constant is more important than the growth.",
+        "A linear search reads memory in order, which the prefetcher likes. A tree jumps around.",
+        "The branches of a binary search are hard to predict."
+      ],
+      "explanation": "Always measure with the sizes that really occur."
+    }
+  ]
+}

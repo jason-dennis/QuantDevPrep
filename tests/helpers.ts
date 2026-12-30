@@ -3,6 +3,7 @@ import { createServer, type AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildApp } from '../server/app.ts';
+import type { LoadedDrills } from '../server/drills/load.ts';
 import { Interviews, type Clock } from '../server/interviews/interviews.ts';
 import type { LoadedInterviews } from '../server/interviews/load.ts';
 import type { LoadedChallenges } from '../server/challenges/load.ts';
@@ -47,13 +48,13 @@ export function addSubmission(db: Db, change: Change = {}): number {
   ).lastInsertRowid);
 }
 
-export interface MoreContent { interviews?: LoadedInterviews; clock?: Clock }
+export interface MoreContent { interviews?: LoadedInterviews; drills?: LoadedDrills; clock?: Clock }
 
 /** The whole server on a temporary data folder. */
 export async function testServer(
   toolchain: Promise<ToolchainResult>, bundled = new Map<string, Problem>(),
   python: () => Promise<PythonResult> = () => Promise.resolve({ ok: false, message: 'No Python for problems' }),
-  challenges?: LoadedChallenges, { interviews: loaded, clock }: MoreContent = {},
+  challenges?: LoadedChallenges, { interviews: loaded, drills, clock }: MoreContent = {},
 ) {
   const dataDir = await mkdtemp(join(tmpdir(), 'quantdevprep-data-'));
   const db = openDatabase(dataDir);
@@ -61,7 +62,7 @@ export async function testServer(
   const store = new ProblemStore(dataDir, db, new Map([...bundled, ...(loaded?.interviews ?? []).map(({ problem }) => [problem.manifest.id, problem] as const)]), (id) => interviews.access(id));
   await store.open();
   const port = await freePort();
-  const build = () => buildApp({ db, store, interviews, toolchain, python, port, ...(challenges ? { challenges } : {}) });
+  const build = () => buildApp({ db, store, interviews, toolchain, python, port, ...(challenges ? { challenges } : {}), ...(drills ? { drills } : {}), ...(clock ? { clock } : {}) });
   let app = build();
   /** A new app with the same data, as after a restart. */
   const restart = async (): Promise<void> => {

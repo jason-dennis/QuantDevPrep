@@ -1,0 +1,350 @@
+{
+  "formatVersion": 1,
+  "id": "markets",
+  "title": "Markets and Trading",
+  "questions": [
+    {
+      "id": "markets-01",
+      "type": "number",
+      "question": "The best bid is 99.98, and the best ask is 100.02. What is the spread?",
+      "answer": 0.04,
+      "tolerance": 0.0001,
+      "explanation": "The spread is the ask minus the bid. The mid price is 100.00."
+    },
+    {
+      "id": "markets-02",
+      "type": "number",
+      "question": "You buy at the ask of 100.02 and sell at once at the bid of 99.98, 500 shares. How much do you lose?",
+      "answer": 20,
+      "tolerance": 0.001,
+      "explanation": "500 * 0.04. The spread is the price for trading immediately."
+    },
+    {
+      "id": "markets-03",
+      "type": "choice",
+      "question": "What is a limit order?",
+      "options": [
+        "An order with the worst price that you accept",
+        "An order for a limited number of shares per day",
+        "An order that is only valid until the end of the day",
+        "An order that is always carried out at once"
+      ],
+      "answer": 0,
+      "explanation": "A buyer with the limit 100 pays 100 or less. If nobody sells at this price, the order waits in the book."
+    },
+    {
+      "id": "markets-04",
+      "type": "choice",
+      "question": "What is the difference between a maker and a taker?",
+      "options": [
+        "A maker's order waits in the book, a taker trades against it at once",
+        "A maker sells shares, and a taker buys them from the maker",
+        "A maker works for the exchange, a taker for a customer",
+        "A maker trades large orders, a taker only small ones"
+      ],
+      "answer": 0,
+      "explanation": "Many exchanges pay makers a little, or take a lower fee from them, because they give others something to trade against."
+    },
+    {
+      "id": "markets-05",
+      "type": "choice",
+      "question": "Orders at the same price: who is served first on most exchanges?",
+      "options": [
+        "Who came first",
+        "Who has the largest order",
+        "Who trades the most per month",
+        "It is chosen randomly"
+      ],
+      "answer": 0,
+      "explanation": "This is price-time priority. On some futures markets, it is divided by size, which is called pro rata."
+    },
+    {
+      "id": "markets-06",
+      "type": "choice",
+      "question": "What is adverse selection for a market maker?",
+      "options": [
+        "Their orders are filled most often when the price moves against them",
+        "The exchange chooses their orders last if there are several",
+        "Customers choose the market maker with the lowest price",
+        "They have to trade shares that they do not want to have"
+      ],
+      "answer": 0,
+      "explanation": "Whoever trades with you often knows something. The spread has to pay for this."
+    },
+    {
+      "id": "markets-07",
+      "type": "choice",
+      "question": "What is short selling?",
+      "options": [
+        "Selling something borrowed, to buy it back later for less",
+        "Selling something very shortly after it was bought",
+        "Selling only a small part of a large position",
+        "Selling at a price that is below the market"
+      ],
+      "answer": 0,
+      "explanation": "The loss has no limit, because a price can rise without a limit."
+    },
+    {
+      "id": "markets-08",
+      "type": "choice",
+      "question": "What is slippage?",
+      "options": [
+        "The difference between the expected and the real price of a trade",
+        "The time between sending an order and the answer",
+        "The part of an order that is not carried out",
+        "The fee that is paid to the exchange for each trade"
+      ],
+      "answer": 0,
+      "explanation": "It comes from the spread, the size of your own order, and the time that passes."
+    },
+    {
+      "id": "markets-09",
+      "type": "number",
+      "question": "The ask side has 100 shares at 10.00, 200 at 10.10 and 500 at 10.20. You buy 400 with a market order. What is your average price?",
+      "answer": 10.1,
+      "tolerance": 0.0001,
+      "explanation": "(100 * 10.00 + 200 * 10.10 + 100 * 10.20) / 400 = 10.10."
+    },
+    {
+      "id": "markets-10",
+      "type": "choice",
+      "question": "What is VWAP?",
+      "options": [
+        "The average price, weighted by the traded volume",
+        "The average of the opening and the closing price",
+        "The price at which the most shares were traded",
+        "The best price of the day for a large order"
+      ],
+      "answer": 0,
+      "explanation": "It is often used to judge how well a large order was carried out."
+    },
+    {
+      "id": "markets-11",
+      "type": "number",
+      "question": "There were three trades: 100 shares at 10, 300 at 12 and 100 at 9. What is the VWAP?",
+      "answer": 11,
+      "tolerance": 0.0001,
+      "explanation": "(1,000 + 3,600 + 900) / 500 = 11."
+    },
+    {
+      "id": "markets-12",
+      "type": "choice",
+      "question": "What is a call option?",
+      "options": [
+        "The right to buy something later at a fixed price",
+        "The duty to buy something later at a fixed price",
+        "The right to sell something later at a fixed price",
+        "A contract to buy something now and pay later"
+      ],
+      "answer": 0,
+      "explanation": "A put is the right to sell. The seller of the option has the duty."
+    },
+    {
+      "id": "markets-13",
+      "type": "number",
+      "question": "A call has the strike 100, and the share ends at 112. You have paid 5 for it. What is your profit per share?",
+      "answer": 7,
+      "tolerance": 0,
+      "explanation": "The option is worth 12 at the end, minus the 5."
+    },
+    {
+      "id": "markets-14",
+      "type": "number",
+      "question": "Put-call parity: the share costs 100, a call with the strike 100 costs 8, and interest is 0. What does the put with the same strike cost?",
+      "answer": 8,
+      "tolerance": 0,
+      "explanation": "Call - put = share - strike * discount = 0. Otherwise, there would be a profit without risk."
+    },
+    {
+      "id": "markets-15",
+      "type": "choice",
+      "question": "What does the delta of an option say?",
+      "options": [
+        "How much its price changes if the share moves by 1",
+        "How much its price changes from one day to the next",
+        "How much its price changes if the volatility rises",
+        "How far the share is away from the strike"
+      ],
+      "answer": 0,
+      "explanation": "Theta is about time and vega about volatility. Gamma says how fast delta itself changes."
+    },
+    {
+      "id": "markets-16",
+      "type": "choice",
+      "question": "The volatility rises, and everything else stays the same. What happens to the prices of a call and a put?",
+      "options": [
+        "Both rise",
+        "Both fall",
+        "The call rises, the put falls",
+        "The call falls, the put rises"
+      ],
+      "answer": 0,
+      "explanation": "The owner wins more in good cases and never loses more than the price. So more movement is good for both."
+    },
+    {
+      "id": "markets-17",
+      "type": "choice",
+      "question": "What is a future?",
+      "options": [
+        "A contract to trade at a fixed price on a fixed day",
+        "The right to trade at a fixed price until a fixed day",
+        "A forecast of the price that an exchange publishes",
+        "A share that can only be sold after a fixed day"
+      ],
+      "answer": 0,
+      "explanation": "Both sides have a duty. Because of the daily settlement, one pays or receives the change every day."
+    },
+    {
+      "id": "markets-18",
+      "type": "choice",
+      "question": "What is arbitrage?",
+      "options": [
+        "A profit without risk from two prices that do not fit together",
+        "A profit from holding a share for a very long time",
+        "A profit from knowing news earlier than all others",
+        "A profit from trading faster than the exchange allows"
+      ],
+      "answer": 0,
+      "explanation": "In reality, there is almost always a small risk: one of the two trades can fail. This is called leg risk."
+    },
+    {
+      "id": "markets-19",
+      "type": "choice",
+      "question": "What does a pre-trade risk check do?",
+      "options": [
+        "It stops an order that is too large or has a crazy price before it is sent",
+        "It calculates at the end of the day how much could be lost",
+        "It asks a person to confirm each order before it is sent",
+        "It checks whether the company has enough money for the year"
+      ],
+      "answer": 0,
+      "explanation": "It has to be very fast, because every order goes through it. Typical checks: size, price range, position, orders per second."
+    },
+    {
+      "id": "markets-20",
+      "type": "choice",
+      "question": "What is a drawdown?",
+      "options": [
+        "The fall from the highest value until now",
+        "The largest loss on a single day",
+        "The money that is taken out of an account",
+        "The difference between the profit and the costs"
+      ],
+      "answer": 0,
+      "explanation": "An account that rises to 120 and falls to 90 has a drawdown of 25 percent."
+    },
+    {
+      "id": "markets-21",
+      "type": "choice",
+      "question": "What is tick size?",
+      "options": [
+        "The smallest step by which a price can change",
+        "The smallest number of shares in an order",
+        "The time between two updates of a price",
+        "The number of trades within one second"
+      ],
+      "answer": 0,
+      "explanation": "With a large tick, the spread is often exactly one tick, and the place in the queue is important."
+    },
+    {
+      "id": "markets-22",
+      "type": "number",
+      "question": "A future moves in ticks of 0.25, and one tick is worth 5 dollars. You win 3 points with 2 contracts. How many dollars is this?",
+      "answer": 120,
+      "tolerance": 0,
+      "explanation": "3 points are 12 ticks. 12 * 5 * 2 = 120."
+    },
+    {
+      "id": "markets-23",
+      "type": "choice",
+      "question": "What is an ETF?",
+      "options": [
+        "A fund with a basket of shares that is traded like one share",
+        "A fund that only invests in technology companies",
+        "A contract about the difference between two shares",
+        "An account that copies the trades of somebody else"
+      ],
+      "answer": 0,
+      "explanation": "Its price stays near the value of the basket, because some firms may exchange one for the other. If they are too far apart, there is arbitrage."
+    },
+    {
+      "id": "markets-24",
+      "type": "choice",
+      "question": "What is the difference between an L1 and an L2 feed?",
+      "options": [
+        "L1 has only the best prices, L2 also the levels behind them",
+        "L1 has the prices of today, L2 those of the last days",
+        "L1 is for shares, L2 is for options and futures",
+        "L1 is delayed by a few minutes, L2 is in real time"
+      ],
+      "answer": 0,
+      "explanation": "Often, L3 means every single order with its id."
+    },
+    {
+      "id": "markets-25",
+      "type": "open",
+      "question": "How does a market maker earn money, and what are the largest risks?",
+      "points": [
+        "They buy at the bid and sell at the ask, and earn the spread many times per day.",
+        "Adverse selection: others trade with them just before the price moves.",
+        "Inventory: if only sellers come, they own more and more of something that falls."
+      ],
+      "explanation": "They move their prices to get rid of the position, and make the spread wider in wild times."
+    },
+    {
+      "id": "markets-26",
+      "type": "open",
+      "question": "You have to buy 1 percent of a company. Why not with one single order?",
+      "points": [
+        "The order would eat up many levels of the book, and each one is more expensive.",
+        "Others see it and raise their prices.",
+        "So the order is divided over time, for example by volume. But then the price can move away before you are done."
+      ],
+      "explanation": "The balance between these two is the core of every execution algorithm."
+    },
+    {
+      "id": "markets-27",
+      "type": "open",
+      "question": "What happens between the moment a strategy decides to buy and the trade?",
+      "points": [
+        "The order passes the risk checks and is written in the format of the exchange.",
+        "It goes through the network to the gateway of the exchange and into the matching engine.",
+        "The exchange answers: accepted, rejected, filled or partly filled. The position is updated."
+      ],
+      "explanation": "Until the answer arrives, the state of the order is not known. The program has to live with this."
+    },
+    {
+      "id": "markets-28",
+      "type": "open",
+      "question": "What is a crossed market, and what does it mean if your program sees one?",
+      "points": [
+        "The best bid is higher than the best ask, or equal in a locked market.",
+        "On one exchange, this cannot last, because the orders would trade at once.",
+        "Usually, your data is wrong: a missed message or an old price. Between two exchanges, it can be real for a very short time."
+      ],
+      "explanation": "A good program stops trading this share until the book is repaired."
+    },
+    {
+      "id": "markets-29",
+      "type": "open",
+      "question": "What is a kill switch, and when should it act?",
+      "points": [
+        "It stops all trading at once and cancels all open orders.",
+        "Reasons: too large a loss, too many orders, old market data, or a position that does not fit the one of the exchange.",
+        "It has to work without the strategy, because the strategy may be what is broken."
+      ],
+      "explanation": "In 2012, a trading company lost more than 400 million dollars in less than an hour because of wrong software that nobody stopped in time."
+    },
+    {
+      "id": "markets-30",
+      "type": "open",
+      "question": "Explain why the price of a future on an index is not the same as the index.",
+      "points": [
+        "Whoever buys the future does not need the money now, so interest is added.",
+        "Whoever buys the future does not get the dividends, so they are subtracted.",
+        "Until the last day, this difference goes to 0."
+      ],
+      "explanation": "If the difference is not right, one buys the cheap side and sells the expensive one."
+    }
+  ]
+}

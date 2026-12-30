@@ -4,9 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { buildApp } from './app.ts';
 import { loadChallenges } from './challenges/load.ts';
 import { openDatabase } from './db.ts';
+import { loadDrills } from './drills/load.ts';
 import { Interviews } from './interviews/interviews.ts';
 import { loadInterviews } from './interviews/load.ts';
-import { bundledDir, challengesDir, defaultDataDir, interviewsDir } from './paths.ts';
+import { bundledDir, challengesDir, defaultDataDir, drillsDir, interviewsDir } from './paths.ts';
 import { formatIssues, loadBundled } from './problems/bundled.ts';
 import { ProblemStore } from './problems/store.ts';
 import { pythonFinder } from './runner/python.ts';
@@ -24,12 +25,13 @@ async function main(): Promise<void> {
   const challenges = await loadChallenges(challengesDir());
   const planned = await loadInterviews(interviewsDir(), new Set([...problems.keys(), ...skipped.map((s) => s.folder)]));
   const interviews = new Interviews(db, planned);
+  const drills = await loadDrills(drillsDir());
   const published = new Map([...problems, ...planned.interviews.map(({ problem }) => [problem.manifest.id, problem] as const)]);
   const store = new ProblemStore(dataDir, db, published, (id) => interviews.access(id));
   await store.open();
   const toolchain = detectToolchain();
   const python = pythonFinder();
-  const app = buildApp({ db, store, challenges, interviews, toolchain, python, port });
+  const app = buildApp({ db, store, challenges, interviews, drills, toolchain, python, port });
 
   let closing = false;
   for (const signal of ['SIGINT', 'SIGTERM'] as const) {
@@ -47,13 +49,14 @@ async function main(): Promise<void> {
     if ((error as NodeJS.ErrnoException).code !== 'EADDRINUSE') throw error;
     throw new Error(`Port ${port} is already in use. Is QuantDevPrep already running? To use another port: QDP_PORT=4748 npm start`);
   }
-  console.log(`QuantDevPrep is running at http://localhost:${port}\nData folder: ${dataDir}\nBundled problems: ${problems.size}\nTrading challenges: ${challenges.challenges.size}\nInterviews: ${planned.interviews.length}`);
+  console.log(`QuantDevPrep is running at http://localhost:${port}\nData folder: ${dataDir}\nBundled problems: ${problems.size}\nTrading challenges: ${challenges.challenges.size}\nInterviews: ${planned.interviews.length}\nDrills: ${drills.sections.reduce((n, s) => n + s.questions.length, 0)} quiz questions, ${drills.scenarios.length} scenarios, ${drills.problems.length} probability problems`);
   for (const { folder, issues } of [
     ...skipped.map((s) => ({ ...s, folder: join(bundledDir(), s.folder) })),
     ...challenges.skipped.map((s) => ({ ...s, folder: join(challengesDir(), s.folder) })),
   ])
     console.log(`\nSkipped ${folder}, because it is not valid:\n${formatIssues(issues, '(folder)')}\n`);
 
+  for (const { file, issues } of drills.broken) console.log(`\nSkipped ${join(drillsDir(), file)}, because it is not valid:\n${formatIssues(issues, '(file)')}\n`);
   // Without names, because interviews are secret.
   for (const error of planned.errors) console.log(error);
 

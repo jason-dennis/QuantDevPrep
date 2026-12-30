@@ -1,0 +1,365 @@
+{
+  "formatVersion": 1,
+  "id": "concurrency",
+  "title": "Concurrency",
+  "questions": [
+    {
+      "id": "concurrency-01",
+      "type": "choice",
+      "question": "What is a data race in C++?",
+      "options": [
+        "Two threads use the same memory without order, and one of them writes",
+        "Two threads wait for each other, and both of them stop forever",
+        "Two threads finish in an order that is different in each run",
+        "Two threads lock the same mutex at exactly the same moment"
+      ],
+      "answer": 0,
+      "explanation": "A data race is undefined behaviour, not only a wrong value. The compiler may assume that there is none."
+    },
+    {
+      "id": "concurrency-02",
+      "type": "choice",
+      "question": "What does this print most likely, if two threads run it at the same time with a normal `int n = 0`?\n```\nfor (int i = 0; i < 1000000; ++i) ++n;\n```",
+      "options": [
+        "Something between 1,000,000 and 2,000,000, or anything else",
+        "Exactly 2,000,000, because `++` is one instruction",
+        "Exactly 1,000,000, because the threads overwrite each other",
+        "Nothing, because the program does not compile"
+      ],
+      "answer": 0,
+      "explanation": "`++n` reads, adds and writes. Updates get lost. And because it is a data race, there is no guarantee at all."
+    },
+    {
+      "id": "concurrency-03",
+      "type": "choice",
+      "question": "Which four conditions are necessary for a deadlock? Which of these is NOT one of them?",
+      "options": [
+        "One thread has a higher priority than the others",
+        "A resource can be used by only one thread",
+        "Threads hold something while they wait for more",
+        "The threads wait for each other in a circle"
+      ],
+      "answer": 0,
+      "explanation": "The fourth one is that nobody can take a resource away from a thread. If you remove one of the four, there is no deadlock."
+    },
+    {
+      "id": "concurrency-04",
+      "type": "choice",
+      "question": "How do you lock two mutexes at once without the danger of a deadlock?",
+      "options": [
+        "`std::scoped_lock lock(a, b);`",
+        "`a.lock(); b.lock();`",
+        "`std::lock_guard g(a); std::lock_guard h(b);`",
+        "`if (a.try_lock()) b.lock();`"
+      ],
+      "answer": 0,
+      "explanation": "`scoped_lock` uses an algorithm that works in any order. Or always lock in the same order everywhere."
+    },
+    {
+      "id": "concurrency-05",
+      "type": "choice",
+      "question": "Why is `wait` on a condition variable always used with a condition?\n```\ncv.wait(lock, [&] { return !queue.empty(); });\n```",
+      "options": [
+        "A thread can wake up without a reason, or somebody else was faster",
+        "Without a condition, the mutex would not be unlocked while waiting",
+        "The condition is needed to choose which thread wakes up first",
+        "Without it, the notification would be sent to all threads"
+      ],
+      "answer": 0,
+      "explanation": "Waking up without a notification is called a spurious wakeup. And a notification that came before the wait would be lost."
+    },
+    {
+      "id": "concurrency-06",
+      "type": "choice",
+      "question": "What does `std::memory_order_relaxed` guarantee?",
+      "options": [
+        "Only that the operation itself is atomic",
+        "That all writes before it are visible to others",
+        "That it is seen in the same order by all threads",
+        "Nothing, so it is the same as a normal variable"
+      ],
+      "answer": 0,
+      "explanation": "It is right for a counter that nobody uses to find other data."
+    },
+    {
+      "id": "concurrency-07",
+      "type": "choice",
+      "question": "One thread writes data and then sets a flag. Which orders do the store and the load of the flag need at least?",
+      "options": [
+        "Release for the store, acquire for the load",
+        "Acquire for the store, release for the load",
+        "Relaxed for the store, acquire for the load",
+        "Release for the store, relaxed for the load"
+      ],
+      "answer": 0,
+      "explanation": "Everything before the release is visible to the thread whose acquire has read this value."
+    },
+    {
+      "id": "concurrency-08",
+      "type": "choice",
+      "question": "What is the ABA problem?",
+      "options": [
+        "A value changes and changes back, and compare-and-swap does not notice",
+        "Two threads lock the mutexes A and B in a different order",
+        "A thread reads A and B, but B was written before A",
+        "A value is written twice, because the first write failed"
+      ],
+      "answer": 0,
+      "explanation": "Example: the head of a stack is node A, somebody removes A and B, and pushes A again. The next pointer is now wrong. A version counter solves it."
+    },
+    {
+      "id": "concurrency-09",
+      "type": "choice",
+      "question": "What is the difference between lock-free and wait-free?",
+      "options": [
+        "Lock-free: somebody always makes progress. Wait-free: everybody does",
+        "Lock-free: no mutex is used. Wait-free: no atomics are used either",
+        "Lock-free: at most two threads. Wait-free: any number of threads",
+        "Lock-free is always faster than a mutex, wait-free is always slower"
+      ],
+      "answer": 0,
+      "explanation": "In a loop with compare-and-swap, one thread can lose again and again. But it only loses because another one has won."
+    },
+    {
+      "id": "concurrency-10",
+      "type": "choice",
+      "question": "When is a spin lock better than a mutex?",
+      "options": [
+        "The lock is held very shortly, and every thread has its own core",
+        "There are more threads than cores, and the lock is held for long",
+        "The program runs on a computer with only one processor core",
+        "The thread that holds the lock reads a file while it has it"
+      ],
+      "answer": 0,
+      "explanation": "If the owner is stopped by the system, all others burn time for nothing. So a mutex is usually the better default."
+    },
+    {
+      "id": "concurrency-11",
+      "type": "choice",
+      "question": "What is a `thread_local` variable?",
+      "options": [
+        "Each thread has its own copy of it",
+        "All threads share it, but only one can write",
+        "It is stored in the registers of the processor",
+        "It is deleted when another thread reads it"
+      ],
+      "answer": 0,
+      "explanation": "It is created when the thread uses it for the first time, and destroyed when the thread ends."
+    },
+    {
+      "id": "concurrency-12",
+      "type": "number",
+      "question": "How many threads can write in a queue that is called SPSC?",
+      "answer": 1,
+      "tolerance": 0,
+      "explanation": "SPSC means single producer, single consumer. This rule makes a very fast queue possible, with two positions that are each written by only one thread."
+    },
+    {
+      "id": "concurrency-13",
+      "type": "choice",
+      "question": "What does `std::shared_mutex` allow?",
+      "options": [
+        "Many readers at once, or one writer alone",
+        "Many writers at once, or one reader alone",
+        "Use by several processes on the same computer",
+        "Locking the same mutex twice in one thread"
+      ],
+      "answer": 0,
+      "explanation": "It costs more than a normal mutex. It helps only if reading takes long and writing is rare."
+    },
+    {
+      "id": "concurrency-14",
+      "type": "number",
+      "question": "90 percent of a program can run in parallel. What is the best possible speedup with very many cores?",
+      "answer": 10,
+      "tolerance": 0,
+      "explanation": "Amdahl's law: 1 / (0.1 + 0.9 / n) goes to 10. The part that cannot run in parallel sets the limit."
+    },
+    {
+      "id": "concurrency-15",
+      "type": "number",
+      "question": "With 90 percent parallel work and 9 cores, how much faster is the program?",
+      "answer": 5,
+      "tolerance": 0,
+      "explanation": "1 / (0.1 + 0.9 / 9) = 1 / 0.2 = 5."
+    },
+    {
+      "id": "concurrency-16",
+      "type": "choice",
+      "question": "Does this program have a problem?\n```\nstd::atomic<int> n = 0;\n// in several threads:\nif (n < 10) ++n;\n```",
+      "options": [
+        "Yes, `n` can become larger than 10",
+        "No, because `n` is atomic, and so is the whole line",
+        "Yes, it is a data race and therefore undefined behaviour",
+        "No, but it is slower than a version with a mutex"
+      ],
+      "answer": 0,
+      "explanation": "Each operation is atomic, but not both together. Two threads can both see 9. Use a loop with `compare_exchange_weak`."
+    },
+    {
+      "id": "concurrency-17",
+      "type": "choice",
+      "question": "Why may `compare_exchange_weak` fail although the value is the expected one?",
+      "options": [
+        "On some processors, a reservation of the memory can get lost",
+        "It checks only the lower half of the value to be faster",
+        "Another thread has read the value in the meantime",
+        "It fails on purpose from time to time to avoid deadlocks"
+      ],
+      "answer": 0,
+      "explanation": "This is called a spurious failure and happens on ARM, for example. In a loop, the weak version is the right choice."
+    },
+    {
+      "id": "concurrency-18",
+      "type": "choice",
+      "question": "What does the destructor of a `std::thread` do if the thread was neither joined nor detached?",
+      "options": [
+        "It calls `std::terminate`, and the program ends",
+        "It waits for the thread to finish, like `join`",
+        "It stops the thread at the next safe point",
+        "It lets the thread run on alone, like `detach`"
+      ],
+      "answer": 0,
+      "explanation": "`std::jthread` joins in its destructor."
+    },
+    {
+      "id": "concurrency-19",
+      "type": "choice",
+      "question": "A mutex protects a map. Why is this method dangerous?\n```\nconst Order& find(int id) { std::lock_guard g(mutex_); return map_.at(id); }\n```",
+      "options": [
+        "The reference is used after the lock was already released",
+        "The lock guard has no name, so it is destroyed at once",
+        "`at` can throw, and then the mutex stays locked forever",
+        "The method would need two locks, one for reading and one for writing"
+      ],
+      "answer": 0,
+      "explanation": "Return a copy, or call a function while the lock is held. If `at` throws, the guard still unlocks."
+    },
+    {
+      "id": "concurrency-20",
+      "type": "choice",
+      "question": "What is priority inversion?",
+      "options": [
+        "An important thread waits for a lock that an unimportant one holds",
+        "The system runs unimportant threads first to save energy",
+        "Two threads swap their priorities each time they are stopped",
+        "A thread gets a lower priority because it uses too much time"
+      ],
+      "answer": 0,
+      "explanation": "The unimportant one may not even get time to finish. The solution is priority inheritance: the owner of the lock gets the higher priority for a while."
+    },
+    {
+      "id": "concurrency-21",
+      "type": "choice",
+      "question": "What is the danger of calling a function of the user while you hold a mutex?",
+      "options": [
+        "It may call you back and wait for the same mutex forever",
+        "It runs slower, because the mutex turns off the cache",
+        "It cannot throw exceptions while a mutex is locked",
+        "It gets a copy of the mutex and can unlock it"
+      ],
+      "answer": 0,
+      "explanation": "Collect what you need, unlock, and then call the function."
+    },
+    {
+      "id": "concurrency-22",
+      "type": "choice",
+      "question": "Two threads increase two different atomics that are next to each other in a struct. It is slow. What is the likely reason?",
+      "options": [
+        "Both are in the same cache line",
+        "Atomics always lock the whole memory",
+        "The struct is too large for a register",
+        "The threads use the wrong memory order"
+      ],
+      "answer": 0,
+      "explanation": "This is false sharing. `alignas(std::hardware_destructive_interference_size)` separates them."
+    },
+    {
+      "id": "concurrency-23",
+      "type": "choice",
+      "question": "What does `std::call_once` do, and what is simpler for a value inside a function?",
+      "options": [
+        "It runs something once. A local `static` variable does the same",
+        "It runs something once per thread. `thread_local` does the same",
+        "It calls a function without waiting. `std::async` does the same",
+        "It stops a second call. A mutex with `try_lock` does the same"
+      ],
+      "answer": 0,
+      "explanation": "Since C++11, the initialization of a local static variable is safe with many threads."
+    },
+    {
+      "id": "concurrency-24",
+      "type": "number",
+      "question": "How many threads should a pool have for pure calculations on a machine with 8 cores?",
+      "answer": 8,
+      "tolerance": 1.0,
+      "explanation": "More threads only fight for the cores. If the tasks wait for files or the network, more threads make sense."
+    },
+    {
+      "id": "concurrency-25",
+      "type": "open",
+      "question": "Explain how a ring buffer for one producer and one consumer works without a lock.",
+      "points": [
+        "The producer writes only the end position, and the consumer writes only the start position.",
+        "The producer writes the element first, and then publishes the new position with release. The consumer reads it with acquire.",
+        "Both positions are in different cache lines, and each side can remember the last value of the other one."
+      ],
+      "explanation": "The remembered value avoids reading the line of the other thread for every element."
+    },
+    {
+      "id": "concurrency-26",
+      "type": "open",
+      "question": "What is the difference between a mutex and a semaphore?",
+      "points": [
+        "A mutex has an owner: only the thread that has locked it may unlock it.",
+        "A semaphore is a counter. Any thread can increase it, and `acquire` waits while it is 0.",
+        "A mutex protects data. A semaphore limits how many can do something, or sends a signal."
+      ],
+      "explanation": "A semaphore with the count 1 is similar to a mutex, but it still has no owner."
+    },
+    {
+      "id": "concurrency-27",
+      "type": "open",
+      "question": "How would you find a data race in a large program?",
+      "points": [
+        "Run it with ThreadSanitizer, `-fsanitize=thread`, and with tests that really use many threads.",
+        "It finds only races on the paths that were run.",
+        "Look at every shared variable and ask which mutex protects it. Write this down in the code."
+      ],
+      "explanation": "Adding a print often hides the race, because it changes the timing."
+    },
+    {
+      "id": "concurrency-28",
+      "type": "open",
+      "question": "What is double-checked locking, and what is wrong with the simplest version?",
+      "points": [
+        "It checks a pointer without a lock, and only locks and checks again if it is empty.",
+        "With a normal pointer, the first check is a data race. Another thread can see the pointer before the object is ready.",
+        "The pointer has to be atomic with acquire and release, or one uses a local static variable."
+      ],
+      "explanation": "Many old books show the broken version."
+    },
+    {
+      "id": "concurrency-29",
+      "type": "open",
+      "question": "A queue is full, and the producer is faster than the consumer. Which options do you have?",
+      "points": [
+        "The producer waits. Nothing is lost, but it is slowed down.",
+        "Throw something away: the newest, the oldest, or keep only the last value for each key.",
+        "A larger queue only helps with short peaks."
+      ],
+      "explanation": "For prices, the last value is enough. For orders, nothing may be lost."
+    },
+    {
+      "id": "concurrency-30",
+      "type": "open",
+      "question": "Why does a seqlock fit for a price that is written by one thread and read by many?",
+      "points": [
+        "The writer increases a counter before and after it writes. It never waits for readers.",
+        "A reader reads the counter, the data, and the counter again. If it is odd or has changed, it tries again.",
+        "The data has to be small and simple to copy, and the readers must not use a half-written value."
+      ],
+      "explanation": "In strict C++, the data itself also has to be read with atomics, or it is a data race."
+    }
+  ]
+}

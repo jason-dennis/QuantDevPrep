@@ -1,0 +1,325 @@
+{
+  "formatVersion": 1,
+  "id": "cpp-language",
+  "title": "C++ Language",
+  "questions": [
+    {
+      "id": "cpp-language-01",
+      "type": "text",
+      "question": "What does this print?\n```\nstd::vector<int> a = {1, 2, 3};\nstd::vector<int> b = std::move(a);\nstd::cout << b.size() << a.size();\n```",
+      "answer": "30",
+      "explanation": "The move constructor of std::vector takes the memory of `a`. For a vector, it is guaranteed that the source is empty after move construction."
+    },
+    {
+      "id": "cpp-language-02",
+      "type": "text",
+      "question": "What does this print?\n```\nstruct A { virtual void f() { std::cout << \"A\"; } };\nstruct B : A { void f() override { std::cout << \"B\"; } };\nB b;\nA a = b;\na.f();\n```",
+      "answer": "A",
+      "explanation": "`A a = b` copies only the A part of `b`. This is called slicing. `a` is a real A, so its own method is called."
+    },
+    {
+      "id": "cpp-language-03",
+      "type": "text",
+      "question": "What does this print?\n```\nstruct A { A() { f(); } virtual void f() { std::cout << \"A\"; } };\nstruct B : A { void f() override { std::cout << \"B\"; } };\nB b;\n```",
+      "answer": "A",
+      "explanation": "While the constructor of A runs, the object is still only an A. Virtual calls in a constructor never reach a derived class."
+    },
+    {
+      "id": "cpp-language-04",
+      "type": "text",
+      "question": "What does this print?\n```\nint x = 5;\nauto f = [x]() mutable { return ++x; };\nf();\nstd::cout << f() << x;\n```",
+      "answer": "75",
+      "explanation": "The lambda has its own copy of `x`, and it stays between calls: 6, then 7. The outer `x` does not change."
+    },
+    {
+      "id": "cpp-language-05",
+      "type": "text",
+      "question": "What does this print?\n```\nunsigned int a = 1;\nint b = -2;\nstd::cout << (a + b > 0 ? \"yes\" : \"no\");\n```",
+      "answer": "yes",
+      "explanation": "`b` is converted to unsigned, so the sum is a very large positive number. Mixing signed and unsigned numbers is a common source of bugs."
+    },
+    {
+      "id": "cpp-language-06",
+      "type": "text",
+      "question": "What does this print?\n```\nint a[] = {1, 2, 3, 4};\nint* p = a + 1;\nstd::cout << p[2] << *(p - 1);\n```",
+      "answer": "41",
+      "explanation": "`p[2]` is `*(p + 2)`, which is `a[3]`. `p - 1` is the first element."
+    },
+    {
+      "id": "cpp-language-07",
+      "type": "text",
+      "question": "What does this print?\n```\nstruct A { ~A() { std::cout << \"A\"; } };\nstruct B { ~B() { std::cout << \"B\"; } };\nstruct C { A a; B b; ~C() { std::cout << \"C\"; } };\n{ C c; }\n```",
+      "answer": "CBA",
+      "explanation": "First the body of the destructor runs. Then the members are destroyed in the opposite order of their declaration."
+    },
+    {
+      "id": "cpp-language-08",
+      "type": "text",
+      "question": "What does this print?\n```\nstd::string s = \"abc\";\nconst char* p = s.c_str();\nconst std::string t = std::move(s) + \"d\";\nstd::cout << t.size() << sizeof(p == nullptr);\n```",
+      "answer": "41",
+      "explanation": "`t` is \"abcd\". The type of a comparison is `bool`, and `sizeof(bool)` is 1 on all usual platforms. Do not use `p` after the move, because it may point to memory that was given away."
+    },
+    {
+      "id": "cpp-language-09",
+      "type": "choice",
+      "question": "What is the difference between `std::move(x)` and really moving something?",
+      "options": [
+        "`std::move` is only a cast and moves nothing itself",
+        "`std::move` moves the object, but only if it is on the heap",
+        "`std::move` copies the object first and then destroys the old one",
+        "There is no difference, both words mean the same thing here"
+      ],
+      "answer": 0,
+      "explanation": "`std::move` turns `x` into an rvalue reference. The move happens only if a move constructor or move assignment is then chosen."
+    },
+    {
+      "id": "cpp-language-10",
+      "type": "choice",
+      "question": "You write `std::move(x)`, but `x` is `const`. What happens?",
+      "options": [
+        "The copy constructor is used, without any error or warning",
+        "The code does not compile, because const objects cannot be moved",
+        "The object is moved, and its const is removed by the cast",
+        "The program has undefined behaviour when it is run"
+      ],
+      "answer": 0,
+      "explanation": "`std::move` gives a `const T&&`. A move constructor takes `T&&` and does not fit, but the copy constructor takes `const T&` and does."
+    },
+    {
+      "id": "cpp-language-11",
+      "type": "choice",
+      "question": "Why should a move constructor be `noexcept`?",
+      "options": [
+        "`std::vector` only moves elements during growth if this cannot fail",
+        "Without it, the compiler does not generate a move assignment operator",
+        "The standard forbids move constructors that can throw an exception",
+        "It makes the object smaller, because no exception table is needed"
+      ],
+      "answer": 0,
+      "explanation": "If a move fails in the middle, the old elements would already be destroyed. So `std::vector` copies if the move may throw and a copy is possible."
+    },
+    {
+      "id": "cpp-language-12",
+      "type": "choice",
+      "question": "Which of these is undefined behaviour?",
+      "options": [
+        "An overflow of a signed `int`",
+        "An overflow of an `unsigned int`",
+        "Converting -1 to `unsigned int`",
+        "Dividing a `double` by a very small number"
+      ],
+      "answer": 0,
+      "explanation": "Unsigned numbers wrap around by definition. For signed ones, the compiler may assume that an overflow never happens, and removes checks that depend on it."
+    },
+    {
+      "id": "cpp-language-13",
+      "type": "choice",
+      "question": "What does the rule of zero say?",
+      "options": [
+        "If all members manage themselves, write no destructor, copy or move",
+        "Every class should set all of its members to zero in the constructor",
+        "A class without virtual methods must have a destructor with no code",
+        "Pointers must always be set to zero after `delete`"
+      ],
+      "answer": 0,
+      "explanation": "Use members such as `std::vector` or `std::unique_ptr`. Then the functions that the compiler generates do the right thing."
+    },
+    {
+      "id": "cpp-language-14",
+      "type": "choice",
+      "question": "Why does a base class need a virtual destructor?",
+      "options": [
+        "So that `delete` through a base pointer destroys the whole object",
+        "So that the constructor of the derived class can call the base one",
+        "So that the compiler creates a virtual table for the base class",
+        "So that the derived class can be copied without slicing"
+      ],
+      "answer": 0,
+      "explanation": "Without it, deleting a derived object through a base pointer is undefined behaviour. Usually only the base part is destroyed."
+    },
+    {
+      "id": "cpp-language-15",
+      "type": "choice",
+      "question": "What is `T&&` in `template <class T> void f(T&& x)`?",
+      "options": [
+        "A forwarding reference, which takes lvalues and rvalues",
+        "An rvalue reference, which takes only temporary objects",
+        "A reference to a reference, which is an error in C++",
+        "A const reference that is chosen for each type at runtime"
+      ],
+      "answer": 0,
+      "explanation": "Because `T` is deduced here, `T` becomes `X&` for an lvalue, and the two references collapse to `X&`. Use `std::forward<T>(x)` to pass it on."
+    },
+    {
+      "id": "cpp-language-16",
+      "type": "choice",
+      "question": "What does `explicit` on a constructor with one parameter do?",
+      "options": [
+        "It stops the compiler from using it for hidden conversions",
+        "It stops derived classes from calling this constructor",
+        "It forces the caller to name the type of the parameter",
+        "It makes the constructor run at compile time if possible"
+      ],
+      "answer": 0,
+      "explanation": "Without it, a function that takes a `Buffer` could be called with the number 5, and a buffer of size 5 would be created silently."
+    },
+    {
+      "id": "cpp-language-17",
+      "type": "choice",
+      "question": "What happens in the call `f(std::unique_ptr<A>(new A), g())` if `g` throws, in C++17 or newer?",
+      "options": [
+        "Nothing leaks, because each argument is finished before the next one",
+        "The `A` can leak, because `new` may run before the pointer exists",
+        "The program is ended, because exceptions in arguments are not allowed",
+        "The `A` is destroyed twice, once by the pointer and once by the call"
+      ],
+      "answer": 0,
+      "explanation": "Since C++17, the calculations of two arguments cannot be mixed. Before that, `new A` and then `g()` could run before the `unique_ptr` existed. `std::make_unique` avoids the question."
+    },
+    {
+      "id": "cpp-language-18",
+      "type": "choice",
+      "question": "Which cast finds out at runtime whether a `Base*` points to a `Derived`?",
+      "options": [
+        "`dynamic_cast`, and only if `Base` has a virtual method",
+        "`static_cast`, and only if both classes have the same size",
+        "`reinterpret_cast`, and only on platforms with type information",
+        "`const_cast`, and only if the pointer is not constant"
+      ],
+      "answer": 0,
+      "explanation": "It uses the type information that belongs to the virtual table. For pointers, it returns `nullptr` if the type is wrong."
+    },
+    {
+      "id": "cpp-language-19",
+      "type": "choice",
+      "question": "What is `std::string_view` dangerous for?",
+      "options": [
+        "Keeping it longer than the string that it points to",
+        "Passing it to functions that take it by value",
+        "Comparing it with a normal string or a literal",
+        "Using it for text that contains a zero byte"
+      ],
+      "answer": 0,
+      "explanation": "It is only a pointer and a length and owns nothing. A `string_view` to a temporary `std::string` points to memory that is already free."
+    },
+    {
+      "id": "cpp-language-20",
+      "type": "choice",
+      "question": "What does `constexpr` on a function mean?",
+      "options": [
+        "It can run at compile time if the arguments are known then",
+        "It always runs at compile time, otherwise there is an error",
+        "It has no side effects, and the compiler checks this",
+        "Its result is stored, so that it runs only once per argument"
+      ],
+      "answer": 0,
+      "explanation": "For \"always at compile time\", there is `consteval`."
+    },
+    {
+      "id": "cpp-language-21",
+      "type": "choice",
+      "question": "A class has a `const` member. Which operation is not generated by the compiler any more?",
+      "options": [
+        "The copy and move assignment operators",
+        "The copy constructor and the destructor",
+        "The move constructor and the destructor",
+        "All constructors, also the default one"
+      ],
+      "answer": 0,
+      "explanation": "Assignment would have to change the const member. Copy construction creates a new object, so it still works."
+    },
+    {
+      "id": "cpp-language-22",
+      "type": "number",
+      "question": "What is the size of an empty class, `struct E {};`, as `sizeof(E)`?",
+      "answer": 1,
+      "tolerance": 0,
+      "explanation": "Every object needs its own address, so the size is at least 1. As a base class, or with `[[no_unique_address]]`, it can need no space at all."
+    },
+    {
+      "id": "cpp-language-23",
+      "type": "number",
+      "question": "How many bytes is this struct on a usual 64-bit system?\n```\nstruct S { char a; double b; char c; int d; };\n```",
+      "answer": 24,
+      "tolerance": 0,
+      "explanation": "`a` is at 0, then 7 bytes of padding, `b` at 8, `c` at 16, 3 bytes of padding, `d` at 20. Sorted by size, it would be 16."
+    },
+    {
+      "id": "cpp-language-24",
+      "type": "open",
+      "question": "Explain the rule of five in your own words.",
+      "points": [
+        "The five are destructor, copy constructor, copy assignment, move constructor and move assignment.",
+        "If a class needs one of them because it owns something, it usually needs all of them.",
+        "Without them, the default copies only the pointer, and it is deleted twice."
+      ],
+      "explanation": "Example: a class with a raw pointer from `new`. The better solution is often a member that owns the memory itself."
+    },
+    {
+      "id": "cpp-language-25",
+      "type": "open",
+      "question": "What is RAII, and why does it make exceptions safe?",
+      "points": [
+        "A resource belongs to an object: the constructor gets it, and the destructor gives it back.",
+        "When an exception leaves a scope, all local objects are destroyed.",
+        "Examples are `lock_guard`, `unique_ptr`, `vector` and `fstream`."
+      ],
+      "explanation": "No code path can forget to release the resource, also not an early `return`."
+    },
+    {
+      "id": "cpp-language-26",
+      "type": "open",
+      "question": "When would you use `std::shared_ptr` and not `std::unique_ptr`?",
+      "points": [
+        "Only if several owners exist, and nobody knows which one lives the longest.",
+        "It costs more: a control block, and atomic counting for each copy.",
+        "Two objects that own each other never die. `weak_ptr` solves this."
+      ],
+      "explanation": "The default is `unique_ptr`, and a raw pointer or a reference for somebody who only looks at the object."
+    },
+    {
+      "id": "cpp-language-27",
+      "type": "open",
+      "question": "What is the difference between `vector::reserve` and `vector::resize`?",
+      "points": [
+        "`reserve` only gets memory. The size and the elements do not change.",
+        "`resize` changes the number of elements and creates or destroys them.",
+        "Using `v[i]` after `reserve` alone is undefined behaviour."
+      ],
+      "explanation": "`reserve` avoids growing several times when the final size is known."
+    },
+    {
+      "id": "cpp-language-28",
+      "type": "open",
+      "question": "Which iterators and references become invalid when you add an element to a `std::vector`?",
+      "points": [
+        "If the memory has to grow, all of them.",
+        "Without growing, everything before the new element stays valid, and `end()` does not.",
+        "In a `std::list` or `std::map`, all others stay valid."
+      ],
+      "explanation": "This is why it is dangerous to use `push_back` in a loop over the same vector."
+    },
+    {
+      "id": "cpp-language-29",
+      "type": "open",
+      "question": "What is SFINAE used for, and what replaces it in C++20?",
+      "points": [
+        "If a template does not fit while its types are replaced, it is ignored and is not an error.",
+        "With `std::enable_if`, one can choose overloads by the properties of a type.",
+        "Concepts and `requires` do the same with clear code and better error messages."
+      ],
+      "explanation": "The letters stand for \"substitution failure is not an error\"."
+    },
+    {
+      "id": "cpp-language-30",
+      "type": "open",
+      "question": "What happens when an exception leaves a destructor?",
+      "points": [
+        "Destructors are `noexcept` by default, so `std::terminate` ends the program.",
+        "Even with `noexcept(false)`, a second exception during another one also ends the program.",
+        "A destructor should catch errors itself, or the class offers a `close()` that can fail."
+      ],
+      "explanation": "`std::fstream` does this: its destructor hides errors, and `close()` reports them."
+    }
+  ]
+}

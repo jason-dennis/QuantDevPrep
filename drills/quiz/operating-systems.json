@@ -1,0 +1,364 @@
+{
+  "formatVersion": 1,
+  "id": "operating-systems",
+  "title": "Operating Systems and Linux",
+  "questions": [
+    {
+      "id": "operating-systems-01",
+      "type": "choice",
+      "question": "What is the difference between a process and a thread?",
+      "options": [
+        "Threads of a process share its memory, processes do not",
+        "Threads run on one core only, processes can use several",
+        "Processes are created by the user, threads by the kernel",
+        "Threads have their own heap, processes share one heap"
+      ],
+      "answer": 0,
+      "explanation": "Each thread has its own stack and registers. A crash of one thread ends the whole process."
+    },
+    {
+      "id": "operating-systems-02",
+      "type": "choice",
+      "question": "What happens in a context switch?",
+      "options": [
+        "The registers of one thread are saved, and those of another are loaded",
+        "The memory of one process is written to the disk and read back later",
+        "The kernel changes the program counter to the next line of the code",
+        "All caches of the processor are written back to main memory"
+      ],
+      "answer": 0,
+      "explanation": "The switch itself takes about a microsecond or a few. The caches are then full of data of the other thread, and this costs more."
+    },
+    {
+      "id": "operating-systems-03",
+      "type": "choice",
+      "question": "What is a system call?",
+      "options": [
+        "A request to the kernel that switches the processor to kernel mode",
+        "A call of a function in a shared library, such as the C library",
+        "A message from the kernel to a process, for example to stop it",
+        "A function that runs in all processes at the same time"
+      ],
+      "answer": 0,
+      "explanation": "Examples are `read`, `write` and `mmap`. Not every library function needs one: `malloc` usually does not."
+    },
+    {
+      "id": "operating-systems-04",
+      "type": "choice",
+      "question": "What is a page fault?",
+      "options": [
+        "The program uses an address whose page is not mapped at the moment",
+        "The program reads a file whose content is damaged on the disk",
+        "The cache has no space for a new line and has to remove one",
+        "The kernel has no free memory left and stops the process"
+      ],
+      "answer": 0,
+      "explanation": "This is often normal. The first time that new memory is touched, the kernel gives it a real page. This is a minor fault."
+    },
+    {
+      "id": "operating-systems-05",
+      "type": "number",
+      "question": "How large is a normal memory page on x86 Linux, in kilobytes?",
+      "answer": 4,
+      "tolerance": 0,
+      "explanation": "There are also huge pages of 2 MB and 1 GB. They need fewer TLB entries."
+    },
+    {
+      "id": "operating-systems-06",
+      "type": "number",
+      "question": "What does `fork()` return in the child process?",
+      "answer": 0,
+      "tolerance": 0,
+      "explanation": "The parent gets the process id of the child. After an error, it returns -1."
+    },
+    {
+      "id": "operating-systems-07",
+      "type": "choice",
+      "question": "Why is `fork` fast, although the child gets a copy of the whole memory?",
+      "options": [
+        "Both share the pages until one of them writes to a page",
+        "The kernel copies the memory later when the computer is idle",
+        "The child gets only the stack, and the heap is shared forever",
+        "The memory is compressed before it is copied to the child"
+      ],
+      "answer": 0,
+      "explanation": "This is called copy-on-write."
+    },
+    {
+      "id": "operating-systems-08",
+      "type": "choice",
+      "question": "What is virtual memory good for? Which of these is NOT a reason?",
+      "options": [
+        "It makes every single memory access faster",
+        "Each process has its own addresses and cannot read others",
+        "A program can use more memory than is physically there",
+        "Several processes can share the same library in memory"
+      ],
+      "answer": 0,
+      "explanation": "Each access needs a translation, so it is a bit slower. The TLB hides most of this."
+    },
+    {
+      "id": "operating-systems-09",
+      "type": "choice",
+      "question": "What does `mmap` with a file do?",
+      "options": [
+        "The file appears in memory, and its pages are read when they are used",
+        "The whole file is copied into the heap before the call returns",
+        "The file is locked, so that no other process can open it",
+        "The file is stored on a disk that exists only in memory"
+      ],
+      "answer": 0,
+      "explanation": "It avoids copying from the kernel into a buffer of the program. Processes can also use it to share memory."
+    },
+    {
+      "id": "operating-systems-10",
+      "type": "choice",
+      "question": "What does this do in a shell?\n```\ngrep ERROR app.log | sort | uniq -c | sort -rn | head -3\n```",
+      "options": [
+        "It shows the 3 most common lines with ERROR and how often they occur",
+        "It shows the first 3 lines with ERROR in the order of the file",
+        "It deletes all lines with ERROR that occur more than 3 times",
+        "It shows the 3 newest lines with ERROR and their line numbers"
+      ],
+      "answer": 0,
+      "explanation": "`uniq -c` counts equal lines that are next to each other. So `sort` has to be before it."
+    },
+    {
+      "id": "operating-systems-11",
+      "type": "choice",
+      "question": "Which command shows which system calls a program makes?",
+      "options": [
+        "`strace`",
+        "`top`",
+        "`ldd`",
+        "`nm`"
+      ],
+      "answer": 0,
+      "explanation": "`strace -c` counts them. `ldd` shows the libraries, and `nm` the symbols of a file."
+    },
+    {
+      "id": "operating-systems-12",
+      "type": "choice",
+      "question": "What does `kill -9` do that `kill` does not?",
+      "options": [
+        "The process cannot catch or ignore it",
+        "It also stops all children of the process",
+        "It writes the memory into a file for debugging",
+        "It waits until all files are closed correctly"
+      ],
+      "answer": 0,
+      "explanation": "`kill` sends SIGTERM, so the program can clean up first. Signal 9 is SIGKILL."
+    },
+    {
+      "id": "operating-systems-13",
+      "type": "choice",
+      "question": "What is a zombie process?",
+      "options": [
+        "It has ended, but its parent has not yet asked for the result",
+        "It is still running, but its parent has already ended",
+        "It uses all of its time without doing anything useful",
+        "It waits for a lock that will never be released"
+      ],
+      "answer": 0,
+      "explanation": "It needs almost no memory, only its place in the table. If the parent has ended, the process is called an orphan, and another process takes care of it."
+    },
+    {
+      "id": "operating-systems-14",
+      "type": "choice",
+      "question": "What does `epoll` solve?",
+      "options": [
+        "One thread waits for many connections and learns which are ready",
+        "Many threads read from one connection without a lock between them",
+        "One connection is used by several processes at the same time",
+        "A connection is opened again automatically after an error"
+      ],
+      "answer": 0,
+      "explanation": "`select` has to look at all connections every time. With `epoll`, the cost depends on how many are ready."
+    },
+    {
+      "id": "operating-systems-15",
+      "type": "choice",
+      "question": "What is a file descriptor?",
+      "options": [
+        "A small number that a process uses for an open file or socket",
+        "A block on the disk with the name and the owner of a file",
+        "A pointer to the memory in which a file has been loaded",
+        "A lock that shows which process is writing to a file"
+      ],
+      "answer": 0,
+      "explanation": "0 is the standard input, 1 the output and 2 the error output."
+    },
+    {
+      "id": "operating-systems-16",
+      "type": "choice",
+      "question": "What do you use to pin a thread to one core, and why?",
+      "options": [
+        "`sched_setaffinity`, so that its caches stay warm",
+        "`nice`, so that it gets more time than the others",
+        "`ulimit`, so that it cannot use more than one core",
+        "`chroot`, so that it cannot see the other cores"
+      ],
+      "answer": 0,
+      "explanation": "On trading systems, the core is often also isolated, so that the kernel puts no other work there."
+    },
+    {
+      "id": "operating-systems-17",
+      "type": "choice",
+      "question": "How do you usually exchange data between two processes with the lowest latency?",
+      "options": [
+        "Shared memory",
+        "A pipe",
+        "A TCP connection",
+        "A file on the disk"
+      ],
+      "answer": 0,
+      "explanation": "After the setup, no system call is needed. Pipes and sockets copy the data through the kernel."
+    },
+    {
+      "id": "operating-systems-18",
+      "type": "text",
+      "question": "What does this print?\n```\nint x = 1;\nint* p = &x;\n{ int y = 2; p = &x; x = y; }\nstd::cout << *p;\n```",
+      "answer": "2",
+      "explanation": "`p` points to `x`, which is still alive. If it pointed to `y`, it would be a dangling pointer after the block."
+    },
+    {
+      "id": "operating-systems-19",
+      "type": "choice",
+      "question": "Where are these stored: a local `int`, and the elements of a local `std::vector<int>`?",
+      "options": [
+        "The `int` is on the stack, the elements are on the heap",
+        "Both are on the stack, because both variables are local",
+        "Both are on the heap, because the vector owns them",
+        "The `int` is on the heap, the elements are on the stack"
+      ],
+      "answer": 0,
+      "explanation": "The vector object itself, with its pointer, size and capacity, is on the stack."
+    },
+    {
+      "id": "operating-systems-20",
+      "type": "number",
+      "question": "What is the usual size limit of the main thread's stack on Linux, in megabytes?",
+      "answer": 8,
+      "tolerance": 0,
+      "explanation": "You can see it with `ulimit -s`, in kilobytes. A recursion that is too deep, or a very large local array, goes beyond it, and the program crashes."
+    },
+    {
+      "id": "operating-systems-21",
+      "type": "choice",
+      "question": "What is a segmentation fault?",
+      "options": [
+        "The program uses an address that it is not allowed to use",
+        "The program has divided a whole number by zero",
+        "The program uses more memory than the computer has",
+        "The program has called a function that does not exist"
+      ],
+      "answer": 0,
+      "explanation": "The processor reports it to the kernel, and the kernel sends SIGSEGV to the process."
+    },
+    {
+      "id": "operating-systems-22",
+      "type": "choice",
+      "question": "What does the scheduler do with a thread that waits for a mutex?",
+      "options": [
+        "It sleeps and gets no time until it is woken up",
+        "It runs in a loop until the mutex is free again",
+        "It gets a higher priority to finish its waiting",
+        "It is moved to the core of the thread with the lock"
+      ],
+      "answer": 0,
+      "explanation": "Most mutexes first try for a short time without sleeping. On Linux, a mutex without competition needs no system call at all. This uses a futex."
+    },
+    {
+      "id": "operating-systems-23",
+      "type": "choice",
+      "question": "Which file would you look at to see how much memory process 42 uses?",
+      "options": [
+        "`/proc/42/status`",
+        "`/etc/42/memory`",
+        "`/var/log/42.log`",
+        "`/dev/mem/42`"
+      ],
+      "answer": 0,
+      "explanation": "The files in `/proc` are not on a disk. The kernel creates them when somebody reads them."
+    },
+    {
+      "id": "operating-systems-24",
+      "type": "choice",
+      "question": "What is the difference between VSZ and RSS in the output of `ps`?",
+      "options": [
+        "VSZ is all reserved memory, RSS is what is really in RAM",
+        "VSZ is the memory of the program, RSS that of its libraries",
+        "VSZ is the stack of the process, RSS is its heap",
+        "VSZ is the memory now, RSS is the largest value until now"
+      ],
+      "answer": 0,
+      "explanation": "A program can reserve gigabytes and use only a few pages of them."
+    },
+    {
+      "id": "operating-systems-25",
+      "type": "open",
+      "question": "A program is slow, but `top` shows almost no processor use. What do you check?",
+      "points": [
+        "It is waiting for something: disk, network, a lock, or another program.",
+        "`strace -p` shows the system call in which it is waiting. `gdb` or `pstack` shows the stack of each thread.",
+        "`iostat`, `vmstat` or `ss` show whether the disk or the network is the reason."
+      ],
+      "explanation": "High processor use needs a different tool: `perf top` or `perf record`."
+    },
+    {
+      "id": "operating-systems-26",
+      "type": "open",
+      "question": "What happens from typing `./app` in a shell until `main` runs?",
+      "points": [
+        "The shell calls `fork`, and the child calls `execve`.",
+        "The kernel maps the file into memory and starts the dynamic linker, which loads the shared libraries.",
+        "Global objects are constructed, and then `main` is called."
+      ],
+      "explanation": "Meanwhile, the shell waits for the child with `waitpid`."
+    },
+    {
+      "id": "operating-systems-27",
+      "type": "open",
+      "question": "What is the difference between buffered output and output that is safe on the disk?",
+      "points": [
+        "`std::cout` or `fwrite` first collect data in a buffer of the program.",
+        "`write` gives it to the kernel, which keeps it in the page cache.",
+        "Only `fsync` waits until it is on the disk."
+      ],
+      "explanation": "After a crash of the program, the page cache is still there. After a power failure, it is not."
+    },
+    {
+      "id": "operating-systems-28",
+      "type": "open",
+      "question": "How does the kernel receive a packet from the network, and why do trading firms avoid this?",
+      "points": [
+        "The card writes the packet into memory and sends an interrupt.",
+        "The kernel processes it and copies it to the program, which has to be woken up.",
+        "With kernel bypass, the program reads directly from the memory of the card in a loop. There are no interrupts, copies or system calls."
+      ],
+      "explanation": "The price is that one core is always 100 percent busy."
+    },
+    {
+      "id": "operating-systems-29",
+      "type": "open",
+      "question": "What is the difference between a static and a shared library?",
+      "points": [
+        "A static one, `.a`, is copied into the program when it is linked.",
+        "A shared one, `.so`, is loaded at the start, and several programs share it in memory.",
+        "Shared ones can be updated alone, but the wrong version can be found, and calls go through a table."
+      ],
+      "explanation": "`ldd` shows which shared libraries a program needs."
+    },
+    {
+      "id": "operating-systems-30",
+      "type": "open",
+      "question": "Why should a program on the hot path not write its log directly?",
+      "points": [
+        "Formatting text takes time, often a microsecond or more.",
+        "`write` is a system call, and it can wait for the disk.",
+        "Better: put the raw numbers into a ring buffer, and another thread formats and writes them."
+      ],
+      "explanation": "The buffer needs a rule for the case that it is full."
+    }
+  ]
+}

@@ -6,6 +6,11 @@ import type { RunDiagnostic } from './workspace/view.ts';
 export type {
   ChallengeList, ChallengeRow, ChallengeRunState, ChallengeView, PracticeResult, ScoredResult, ScoredRow,
 } from './challenges/challenges.ts';
+export type { MathsMistake, MathsReply, MathsResult, MathsRun } from './drills/maths-runs.ts';
+export type { Level } from './drills/maths.ts';
+export type { ProbabilityList, ProbabilityReply, ProbabilityRow, ProbabilitySolution, ProbabilityState, ProbabilityView } from './drills/probability.ts';
+export type { AskedQuestion, QuizCounts, QuizFeedback, QuizList, QuizReply, QuizStart, QuizSummary } from './drills/quiz.ts';
+export type { StructureList, StructureRow, StructureStep, StructureTry, StructureView } from './drills/structures.ts';
 export type { SetName } from './challenges/format.ts';
 export type { DaySanitizers } from './challenges/run.ts';
 export type {

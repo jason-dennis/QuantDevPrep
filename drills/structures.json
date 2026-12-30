@@ -1,0 +1,668 @@
+{
+  "formatVersion": 1,
+  "scenarios": [
+    {
+      "id": "s-open-orders",
+      "title": "Open Orders",
+      "difficulty": "Easy",
+      "story": "Your program sends orders to an exchange and gets answers later. Each answer contains the id of the order. You need the order that belongs to it.",
+      "operations": [
+        "Add an order: 1,000 per second",
+        "Find an order by its id: 5,000 per second",
+        "Remove an order that is done: 1,000 per second",
+        "At most 50,000 orders are open at the same time"
+      ],
+      "answer": "A hash table from the id to the order.",
+      "points": [
+        "A hash table finds, adds and removes in O(1) on average",
+        "No order between the ids is needed, so a tree gives nothing in return for its O(log n)",
+        "Call reserve at the start, so that it never has to grow while trading"
+      ],
+      "trap": "A vector that is searched from the beginning. With 50,000 open orders, each answer would look at 25,000 of them.",
+      "change": {
+        "story": "You choose the ids yourself now, and they are 0, 1, 2, and so on. How does it get faster?",
+        "answer": "A plain array with the id as the position. If old ids are never needed again, use a ring: position = id % size.",
+        "points": [
+          "With small ids without gaps, the id is the position, and no hash is needed",
+          "A ring reuses the places, and the stored id shows whether it is still the same order"
+        ]
+      }
+    },
+    {
+      "id": "s-last-hundred-trades",
+      "title": "Last Hundred Trades",
+      "difficulty": "Easy",
+      "story": "A screen shows the last 100 trades of a share. New ones arrive all the time, and the oldest one disappears.",
+      "operations": [
+        "Add a trade: up to 10,000 per second",
+        "Show all 100 from new to old: 10 times per second"
+      ],
+      "answer": "A ring buffer: a fixed array with 100 places and a position that goes around.",
+      "points": [
+        "The size is fixed, so no memory is allocated after the start",
+        "A new trade simply overwrites the oldest one in O(1)",
+        "All trades are next to each other in memory"
+      ],
+      "trap": "A vector with erase at the beginning. It moves 99 elements for each new trade. A std::deque works, but it allocates from time to time.",
+      "change": {
+        "story": "The screen now shows all trades of the last 60 seconds. Nobody knows how many these are.",
+        "answer": "A queue, such as std::deque or a ring that can grow. Remove old trades from the front while they are older than 60 seconds.",
+        "points": [
+          "The number changes, so a fixed size is not enough",
+          "Old trades are always at the front, so nothing has to be searched"
+        ]
+      }
+    },
+    {
+      "id": "s-who-is-logged-in",
+      "title": "Who Is Logged In",
+      "difficulty": "Easy",
+      "story": "A server has to know which users are logged in. For each request, it checks this first.",
+      "operations": [
+        "Is this user logged in: 20,000 per second",
+        "Login and logout: 10 per second",
+        "100,000 users in total"
+      ],
+      "answer": "A hash set with the user ids.",
+      "points": [
+        "Only yes or no is needed, so a set is enough and a map stores too much",
+        "Checking takes O(1) on average",
+        "Memory depends on the users who are logged in, not on all of them"
+      ],
+      "trap": "A sorted list of users. It is fast to search, but each login moves up to 100,000 elements. With only 10 per second, this would even work, but it has no advantage.",
+      "change": {
+        "story": "A user who does nothing for 30 minutes is logged out automatically.",
+        "answer": "A hash table from the user to a node of a doubly linked list, sorted by the last request. The oldest one is at the front.",
+        "points": [
+          "Each request moves the user to the end of the list in O(1)",
+          "Everybody has the same time limit, so only the front has to be checked",
+          "Going through all users every minute is simpler, and it is fine if the exact moment is not important"
+        ]
+      }
+    },
+    {
+      "id": "s-price-to-text",
+      "title": "Price to Text",
+      "difficulty": "Easy",
+      "story": "A program converts the numbers of 200 exchanges into their names, for each line of a report. The numbers go from 1 to 250. They never change while the program runs.",
+      "operations": [
+        "Look up a name: a million per second",
+        "Fill the table: once at the start"
+      ],
+      "answer": "An array with 251 places and the number as the position.",
+      "points": [
+        "The numbers are small and in a narrow range",
+        "One access to memory, without any hash or comparison",
+        "The whole table fits into the cache"
+      ],
+      "trap": "A std::map with 8 comparisons and several pointers for each lookup. It is correct, but much slower for no reason.",
+      "change": {
+        "story": "The numbers now have 9 digits, but there are still only 200 of them, and they never change.",
+        "answer": "A hash table, or a sorted array with a binary search. With 200 elements, both are fine.",
+        "points": [
+          "An array over the whole range would need a billion places",
+          "Because nothing changes, a sorted array is simple, small, and good for the cache"
+        ]
+      }
+    },
+    {
+      "id": "s-undo",
+      "title": "Undo",
+      "difficulty": "Easy",
+      "story": "A text editor can take back the last changes, one after the other.",
+      "operations": [
+        "Save a change: for each key",
+        "Take back the last one",
+        "After taking back, the user can also repeat it"
+      ],
+      "answer": "Two stacks: one for undo and one for redo.",
+      "points": [
+        "The last change is taken back first, and this is exactly a stack",
+        "Undo moves an entry to the second stack, redo moves it back",
+        "A new change clears the redo stack"
+      ],
+      "trap": "Saving the whole text for each change. It is simple, but with a large text, each key costs megabytes. Save only what has changed.",
+      "change": {
+        "story": "Only the last 1,000 changes may be kept, because of memory.",
+        "answer": "A deque in place of the undo stack: add and take at the back, and throw away at the front.",
+        "points": [
+          "The oldest entry has to go, and a normal stack cannot remove at the bottom"
+        ]
+      }
+    },
+    {
+      "id": "s-best-price",
+      "title": "Best Price",
+      "difficulty": "Medium",
+      "story": "You keep all sell orders of one share, by price. The most frequent question is: what is the lowest price, and how many pieces are there?",
+      "operations": [
+        "Add pieces at a price: 100,000 per second",
+        "Remove pieces at a price, also in the middle: 100,000 per second",
+        "Ask for the lowest price: a million per second",
+        "Prices are whole cents, and about 500 different ones are used"
+      ],
+      "answer": "A sorted map from the price to the number of pieces. Or an array over the price range with the position of the lowest one.",
+      "points": [
+        "The lowest price is needed all the time, so the structure needs an order",
+        "Prices in the middle can disappear, and a normal heap cannot remove from the middle",
+        "With whole cents in a small range, an array beats a tree: O(1) for adding and removing"
+      ],
+      "trap": "A hash table. Adding and removing are O(1), but when the lowest price disappears, you have to look at all of them to find the next one.",
+      "change": {
+        "story": "Someone asks: how much does it cost to buy 5,000 pieces, beginning with the lowest price?",
+        "answer": "The same structure: go from the lowest price upwards until you have enough. If this is asked very often, use a Fenwick tree over the prices.",
+        "points": [
+          "A sorted structure gives you the prices in the right order",
+          "Usually only a few levels are needed, so a simple loop is enough"
+        ]
+      }
+    },
+    {
+      "id": "s-cancel-without-searching",
+      "title": "Cancel Without Searching",
+      "difficulty": "Medium",
+      "story": "At each price, orders wait in the order of their arrival. The first one is served first. But most orders are cancelled before that, and they can be anywhere in the queue.",
+      "operations": [
+        "Add at the end: 50,000 per second",
+        "Serve the first one: 2,000 per second",
+        "Cancel by order id: 48,000 per second"
+      ],
+      "answer": "A doubly linked list for each price, and a hash table from the order id to the node in the list.",
+      "points": [
+        "The list keeps the order of arrival, and a node in the middle is removed in O(1)",
+        "The hash table finds the node without searching",
+        "The iterators or addresses of nodes stay valid when others are removed"
+      ],
+      "trap": "A std::deque or vector of orders. Cancelling would search the order and move everything behind it.",
+      "change": {
+        "story": "Memory must not be allocated any more after the start.",
+        "answer": "The same idea, but the nodes come from a pool that is created at the start, and the links are inside the orders: an intrusive list.",
+        "points": [
+          "A pool gives and takes nodes of the same size without malloc",
+          "The links can be positions of 4 bytes and not pointers, which saves space"
+        ]
+      }
+    },
+    {
+      "id": "s-top-ten-shares",
+      "title": "Top Ten Shares",
+      "difficulty": "Medium",
+      "story": "A screen shows the 10 shares with the largest volume today. After each trade, the volume of one share gets larger.",
+      "operations": [
+        "Trades: 50,000 per second",
+        "Show the top 10: 5 times per second",
+        "8,000 shares"
+      ],
+      "answer": "An array with the volume of each share. For the screen, find the 10 largest with one pass over all shares and a small heap.",
+      "points": [
+        "Compare how often things happen: 50,000 updates against 5 questions",
+        "The update must be cheap: one addition in an array",
+        "Looking at 8,000 numbers 5 times per second is almost nothing"
+      ],
+      "trap": "A structure that is always sorted, such as a set of pairs. It costs a removal and an insertion for each trade, for an order that is needed only 5 times per second.",
+      "change": {
+        "story": "Now a program asks for the top 10 after each single trade.",
+        "answer": "Volumes only grow, so keep a small list with the current 10 and the smallest of them. After a trade, only this one share can enter or move up.",
+        "points": [
+          "Only one share changes per trade, so the list changes very little",
+          "This works only because volumes never get smaller. Otherwise, use a sorted set"
+        ]
+      }
+    },
+    {
+      "id": "s-moving-average",
+      "title": "Moving Average",
+      "difficulty": "Medium",
+      "story": "For each share, you need the average price of the last 1,000 trades at any time.",
+      "operations": [
+        "New price: 100,000 per second",
+        "Ask for the average: after each price"
+      ],
+      "answer": "A ring buffer with the last 1,000 prices and their sum.",
+      "points": [
+        "Add the new price to the sum and subtract the one that leaves: O(1)",
+        "The ring knows which price leaves",
+        "With prices as whole numbers, no rounding errors add up"
+      ],
+      "trap": "Adding all 1,000 prices again for each question. This is 100 million additions per second.",
+      "change": {
+        "story": "Now you need the largest of the last 1,000 prices and not the average.",
+        "answer": "A deque of candidates with prices that get smaller from front to back, and their positions.",
+        "points": [
+          "You cannot subtract from a maximum, so the trick with the sum does not work",
+          "A price that is older and smaller than the new one can never be the maximum again"
+        ]
+      }
+    },
+    {
+      "id": "s-timers",
+      "title": "Timers",
+      "difficulty": "Medium",
+      "story": "A program has many timers: \"call this function in 200 milliseconds\". Most of them are cancelled before they end, because the expected answer has arrived.",
+      "operations": [
+        "Start a timer: 100,000 per second",
+        "Cancel a timer: 95,000 per second",
+        "Find all timers that have ended: every millisecond"
+      ],
+      "answer": "A sorted set by the end time, with a hash table or a handle for cancelling. Or a timer wheel, if a precision of 1 millisecond is enough.",
+      "points": [
+        "You always need the timer that ends next, so something sorted by time",
+        "Cancelling from the middle has to be cheap, because it happens most of the time",
+        "A timer wheel is an array with one list per millisecond: start and cancel in O(1)"
+      ],
+      "trap": "A heap in which cancelled timers stay until they are at the top. It works, but almost all of its entries are dead, and it can grow very large.",
+      "change": {
+        "story": "Some timers end only after several hours.",
+        "answer": "Several wheels with different steps, such as milliseconds, seconds and minutes. A timer moves to the finer wheel when its time comes near.",
+        "points": [
+          "One wheel with milliseconds for hours would need millions of lists",
+          "The sorted set needs no change, and this is an advantage of the simple solution"
+        ]
+      }
+    },
+    {
+      "id": "s-same-message-twice",
+      "title": "Same Message Twice",
+      "difficulty": "Medium",
+      "story": "Messages arrive over two lines, so most of them arrive twice. Each one has a number: 1, 2, 3, and so on. You want to use each message only once.",
+      "operations": [
+        "Messages: a million per second",
+        "The two copies are at most 10,000 numbers apart"
+      ],
+      "answer": "A ring of bits or numbers with, for example, 16,384 places: position = number % size.",
+      "points": [
+        "Only the last few thousand numbers are interesting, so the memory can stay fixed",
+        "The number itself is the position, so no hash is needed",
+        "Store the full number in each place, so that an old entry is not confused with a new one"
+      ],
+      "trap": "A hash set with all numbers that were ever seen. It is correct, but it grows by a million per second until the memory is full.",
+      "change": {
+        "story": "The messages have no numbers any more, only a random id with 16 bytes.",
+        "answer": "A hash set for the ids of the last seconds, and a queue in the order of arrival, so that old ones can be removed again.",
+        "points": [
+          "Without an order in the ids, a hash is necessary",
+          "The memory needs a limit, by time or by number"
+        ]
+      }
+    },
+    {
+      "id": "s-names-that-begin-with",
+      "title": "Names That Begin With",
+      "difficulty": "Medium",
+      "story": "The user types the first letters of a company, and the program shows the first 10 names that begin with them.",
+      "operations": [
+        "Each key press asks once, and the answer should come at once",
+        "200,000 names that change once per day"
+      ],
+      "answer": "A sorted array of names and a binary search for the first one.",
+      "points": [
+        "In alphabetical order, all names with the same beginning are next to each other",
+        "A binary search needs 18 steps, and then the next 10 names are the answer",
+        "The names change rarely, so sorting once per day costs nothing"
+      ],
+      "trap": "A hash table. It finds only whole names and knows nothing about the beginning.",
+      "change": {
+        "story": "The 10 most traded companies should be shown, not the first 10 in the alphabet.",
+        "answer": "A trie in which each node stores its best 10 names. Or a table from each short beginning to its 10 names.",
+        "points": [
+          "With the letter A, thousands of names fit, and going through all of them for each key is slow",
+          "Because the data changes once per day, the answers can be calculated before"
+        ]
+      }
+    },
+    {
+      "id": "s-build-order",
+      "title": "Build Order",
+      "difficulty": "Medium",
+      "story": "A program consists of 5,000 files. Each file needs some others to be built before it. Find an order, or say that there is none.",
+      "operations": [
+        "Once per build: 5,000 files with 40,000 dependencies"
+      ],
+      "answer": "A graph as a list of neighbours for each file, a counter of missing files, and a queue of files that are ready.",
+      "points": [
+        "This is a topological sort",
+        "The counter of a file goes down when one that it needs is ready. At 0, it goes into the queue",
+        "If files are left at the end, there is a cycle"
+      ],
+      "trap": "Searching the whole list again and again for a file that is ready. It works, but it takes O(n^2).",
+      "change": {
+        "story": "8 files can be built at the same time, and some take much longer than others.",
+        "answer": "The same counters, and a priority queue in place of the queue: files with the longest chain behind them first.",
+        "points": [
+          "All files in the queue are independent of each other, so any 8 can run at the same time",
+          "The longest chain sets the smallest possible total time"
+        ]
+      }
+    },
+    {
+      "id": "s-who-is-connected",
+      "title": "Who Is Connected",
+      "difficulty": "Medium",
+      "story": "Computers are connected by cables. New cables are added all the time, and nobody removes one. The question is: can computer A reach computer B?",
+      "operations": [
+        "Add a cable: 100,000 times",
+        "Ask for two computers: a million times",
+        "50,000 computers"
+      ],
+      "answer": "Union-find: an array with the parent of each computer.",
+      "points": [
+        "Only the group is important, not the path",
+        "Adding a cable merges two groups in almost constant time",
+        "Path compression and union by size keep the trees flat"
+      ],
+      "trap": "A search through the graph for each question. A million searches with up to 100,000 cables each take far too long.",
+      "change": {
+        "story": "Now cables can also break.",
+        "answer": "Union-find cannot split a group. If all events are known before, go through them backwards, so that a break becomes a new cable. Otherwise, search the graph again after each break.",
+        "points": [
+          "Merging is easy to do, but not to take back",
+          "Looking at the events in the other direction is a common trick"
+        ]
+      }
+    },
+    {
+      "id": "s-free-rooms",
+      "title": "Free Rooms",
+      "difficulty": "Medium",
+      "story": "A hotel gives each guest the free room with the smallest number.",
+      "operations": [
+        "Check in: get the smallest free number",
+        "Check out: a number is free again",
+        "100,000 rooms"
+      ],
+      "answer": "A min-heap with the free room numbers.",
+      "points": [
+        "Only the smallest one is needed, so a heap is enough",
+        "Both operations take O(log n)",
+        "Rooms that were never used need not be in the heap: a counter for the next new one is enough"
+      ],
+      "trap": "An array of flags and a search from the beginning. If the hotel is almost full, each check in looks at 100,000 flags.",
+      "change": {
+        "story": "A guest can also ask for a certain room.",
+        "answer": "A sorted set of free rooms, or a bitmap with 64 rooms per word and a second level that shows which words have a free one.",
+        "points": [
+          "A normal heap cannot remove an element from the middle",
+          "With a bitmap, one instruction finds the first free room in a word"
+        ]
+      }
+    },
+    {
+      "id": "s-sum-of-a-range",
+      "title": "Sum of a Range",
+      "difficulty": "Medium",
+      "story": "You store the traded volume for each second of the day. Somebody asks: how much was traded between two times? Late corrections can change any second.",
+      "operations": [
+        "Ask for a range: 10,000 per second",
+        "Change one second: 10,000 per second",
+        "86,400 seconds"
+      ],
+      "answer": "A Fenwick tree, or a segment tree.",
+      "points": [
+        "Prefix sums answer in O(1), but one change costs O(n)",
+        "A plain array changes in O(1), but a question costs O(n)",
+        "The tree does both in O(log n), about 17 steps"
+      ],
+      "trap": "Prefix sums. They are perfect if nothing ever changes, but this is not the case here.",
+      "change": {
+        "story": "Now the question is: what was the largest volume within a range?",
+        "answer": "A segment tree with the maximum in each node.",
+        "points": [
+          "A Fenwick tree for sums uses subtraction, and this does not exist for a maximum",
+          "If nothing changed any more, a sparse table would answer in O(1)"
+        ]
+      }
+    },
+    {
+      "id": "s-rate-limit-per-customer",
+      "title": "Rate Limit per Customer",
+      "difficulty": "Medium",
+      "story": "Each customer may send at most 100 requests within any 10 seconds.",
+      "operations": [
+        "Requests: 50,000 per second",
+        "20,000 customers, and most of them send almost nothing"
+      ],
+      "answer": "A hash table from the customer to a ring with the times of the last 100 requests.",
+      "points": [
+        "A request is allowed if the one 100 requests before is older than 10 seconds",
+        "So only one time has to be compared, in O(1)",
+        "Create the ring only when a customer sends something, because most of them are quiet"
+      ],
+      "trap": "A counter that is set to 0 every 10 seconds. At the border, a customer can send 200 requests within a moment.",
+      "change": {
+        "story": "100 becomes 1 million requests per hour, and the limit does not have to be exact.",
+        "answer": "A token bucket: only a number of tokens and the time of the last update for each customer.",
+        "points": [
+          "Storing a million times per customer is too much memory",
+          "Tokens come back evenly over time, and two numbers are enough"
+        ]
+      }
+    },
+    {
+      "id": "s-newest-version-of-each-key",
+      "title": "Newest Version of Each Key",
+      "difficulty": "Medium",
+      "story": "A thread receives new prices for 5,000 shares. Another thread sends them to a slow customer. Only the newest price of each share is interesting, and shares that have waited the longest are first.",
+      "operations": [
+        "New prices: 500,000 per second",
+        "The customer takes 20,000 per second"
+      ],
+      "answer": "An array with the newest price for each share, a flag \"is waiting\", and a queue with the numbers of the waiting shares.",
+      "points": [
+        "A share is in the queue at most once, so the queue has at most 5,000 entries",
+        "A new price for a waiting share only overwrites the old one",
+        "The queue keeps the order in which the shares began to wait"
+      ],
+      "trap": "A normal queue with all prices. It grows by 480,000 entries per second, and the customer gets older and older prices.",
+      "change": {
+        "story": "Some shares are far more important than others.",
+        "answer": "A priority queue with the importance and the waiting time, or several queues, one for each level of importance.",
+        "points": [
+          "Only the order changes. One entry per share is still right",
+          "Think about unimportant shares: they must not wait forever"
+        ]
+      }
+    },
+    {
+      "id": "s-meeting-rooms",
+      "title": "Meeting Rooms",
+      "difficulty": "Hard",
+      "story": "People book a room from one time to another. A booking is refused if it overlaps with an existing one.",
+      "operations": [
+        "Book: 1,000 per second",
+        "Cancel: 200 per second",
+        "One room can have 100,000 bookings in the future"
+      ],
+      "answer": "A sorted map from the start time to the end time.",
+      "points": [
+        "The bookings in the map never overlap, so only the two neighbours have to be checked",
+        "Find the first booking that starts at or after the new one. It must not start before the new one ends",
+        "The one before it must have ended when the new one starts"
+      ],
+      "trap": "A list of all bookings that is checked completely each time: 100,000 comparisons per request.",
+      "change": {
+        "story": "There are 50 equal rooms, and a booking is refused only if all are taken at some moment.",
+        "answer": "A map from the time to the change of the number of guests: plus 1 at the start, minus 1 at the end. Or a segment tree with the maximum over time.",
+        "points": [
+          "Now the number of bookings at the same time counts, and not two of them",
+          "The simple map has to add up all changes in the range, and a segment tree does it in O(log n)"
+        ]
+      }
+    },
+    {
+      "id": "s-median-of-the-day",
+      "title": "Median of the Day",
+      "difficulty": "Hard",
+      "story": "You need the median of all trade prices of the day after each trade.",
+      "operations": [
+        "New price: 10,000 per second",
+        "Ask for the median: after each price",
+        "Millions of trades per day"
+      ],
+      "answer": "Two heaps: the smaller half in a max-heap, the larger half in a min-heap.",
+      "points": [
+        "Only the middle has to be known, and not the whole order",
+        "Both heaps have the same size, or one of them has one element more",
+        "Adding costs O(log n), and the median is on top in O(1)"
+      ],
+      "trap": "A sorted vector. The median is easy to read, but each new price moves half a million elements on average.",
+      "change": {
+        "story": "The prices are whole cents between 1 and 100,000, and the memory is limited.",
+        "answer": "An array that counts how often each price occurs, with a Fenwick tree on top, or a pointer to the median that moves a little with each price.",
+        "points": [
+          "The memory depends on the price range and not on the number of trades",
+          "A new price moves the median by at most one place in the order"
+        ]
+      }
+    },
+    {
+      "id": "s-cache-with-a-limit",
+      "title": "Cache With a Limit",
+      "difficulty": "Hard",
+      "story": "Loading a report takes one second. You keep the last ones in memory, but at most 1,000. If there is no space, the one that was not used for the longest time goes.",
+      "operations": [
+        "Get by name: 5,000 per second",
+        "Add after loading: 20 per second"
+      ],
+      "answer": "A hash table from the name to a node in a doubly linked list. The most recently used one is at the front.",
+      "points": [
+        "The table finds the report, and the list knows the order of use",
+        "Every use moves the node to the front in O(1)",
+        "The victim is always at the end of the list"
+      ],
+      "trap": "A timestamp for each report and a search for the oldest one. With 20 per second and 1,000 reports, this is even fast enough. Say this in the interview, and then name the better solution.",
+      "change": {
+        "story": "The reports have very different sizes, and the limit is now 2 GB.",
+        "answer": "The same structure and a sum of all sizes. Remove from the end until the new report fits.",
+        "points": [
+          "One large report can push out many small ones, so perhaps do not store very large ones at all",
+          "The sum has to be right also when a report is replaced"
+        ]
+      }
+    },
+    {
+      "id": "s-nearest-price",
+      "title": "Nearest Price",
+      "difficulty": "Hard",
+      "story": "You have a list of quotes with a time and a price. For each trade, you need the last quote before it.",
+      "operations": [
+        "50 million quotes and 5 million trades, both sorted by time, once per day"
+      ],
+      "answer": "No structure at all: two positions that move through both sorted lists together.",
+      "points": [
+        "Both lists are already sorted, and this is the most important information in the question",
+        "Each position only moves forward, so the total time is O(n + m)",
+        "Memory is read in order, which is ideal for the cache"
+      ],
+      "trap": "A binary search for each trade. It is correct and not slow, but it does 25 steps with cache misses for each of 5 million trades.",
+      "change": {
+        "story": "The trades now arrive in random order, one at a time, and the quotes stay the same.",
+        "answer": "A binary search in the sorted quotes. For several shares, one sorted array for each share.",
+        "points": [
+          "Without an order in the questions, the second position cannot only move forward",
+          "The quotes do not change, so an array is better than a tree"
+        ]
+      }
+    },
+    {
+      "id": "s-same-letters",
+      "title": "Same Letters",
+      "difficulty": "Hard",
+      "story": "You have a million words. For a given word, find all words with the same letters in another order, such as \"listen\" and \"silent\".",
+      "operations": [
+        "Fill: once",
+        "Ask: 10,000 per second"
+      ],
+      "answer": "A hash table from the sorted letters of a word to a list of words.",
+      "points": [
+        "Find something that is the same for all words of a group: the sorted letters",
+        "This becomes the key of a hash table",
+        "A question is one sort of a short word and one lookup"
+      ],
+      "trap": "Comparing the word with all others. A million comparisons per question are far too many.",
+      "change": {
+        "story": "Now one letter may also be different.",
+        "answer": "For each word, also store the keys in which one letter is left out. Then two words that differ in one letter have a common key.",
+        "points": [
+          "The idea stays: find a key that similar things have in common",
+          "It costs memory: one entry for each letter of each word"
+        ]
+      }
+    },
+    {
+      "id": "s-shared-counters",
+      "title": "Shared Counters",
+      "difficulty": "Hard",
+      "story": "16 threads count events, such as \"message received\", for 200 kinds of events. Once per second, one thread reads all counters.",
+      "operations": [
+        "Count: 50 million per second in total",
+        "Read all: once per second"
+      ],
+      "answer": "Each thread has its own array with 200 counters, on its own cache lines. The reader adds the 16 arrays.",
+      "points": [
+        "Writing happens far more often than reading, so make writing cheap",
+        "No thread writes to memory that another one writes to, so no cache line jumps between cores",
+        "The counters are still atomics with relaxed order, because the reader reads them at the same time"
+      ],
+      "trap": "One atomic for each kind of event. It is correct, but all 16 threads fight for the same cache lines, and each addition can cost 100 nanoseconds.",
+      "change": {
+        "story": "The reader needs a state in which all counters belong to exactly the same moment.",
+        "answer": "A lock for each thread that the reader takes for all threads. Or two arrays per thread, and the threads change to the other one when the reader asks.",
+        "points": [
+          "Reading 16 arrays takes time, and meanwhile the counters go on",
+          "Ask first whether this is really necessary, because it costs speed"
+        ]
+      }
+    },
+    {
+      "id": "s-position-history",
+      "title": "Position History",
+      "difficulty": "Hard",
+      "story": "For each account, you store the position after each trade. The question is: what was the position of this account at this time?",
+      "operations": [
+        "Add: 20,000 per second, always with the current time",
+        "Ask: 1,000 per second, for any time in the past",
+        "10,000 accounts"
+      ],
+      "answer": "A hash table from the account to a vector of time and position. The vector is sorted by itself.",
+      "points": [
+        "New entries always come at the end, so a vector stays sorted for free",
+        "A question is a binary search for the last entry that is not after the time",
+        "The position is stored after each trade, so nothing has to be added up"
+      ],
+      "trap": "A std::map for each account. It gives the same answers, but needs several times more memory and has many cache misses.",
+      "change": {
+        "story": "Corrections arrive: a trade from an hour ago was wrong, and all positions after it change.",
+        "answer": "Store the changes and not the positions, in a Fenwick tree or in blocks with a sum for each block.",
+        "points": [
+          "With stored positions, one correction changes thousands of entries",
+          "Corrections are rare. Changing all entries after it may still be fast enough, so ask how often it happens"
+        ]
+      }
+    },
+    {
+      "id": "s-nearby-drivers",
+      "title": "Nearby Drivers",
+      "difficulty": "Hard",
+      "story": "An app shows all taxis within 1 km. 100,000 taxis send their position every 5 seconds.",
+      "operations": [
+        "New position: 20,000 per second",
+        "Ask for all taxis nearby: 2,000 per second"
+      ],
+      "answer": "A grid: the city is divided into squares of 1 km, and a hash table has a list of taxis for each square.",
+      "points": [
+        "A question looks only at the own square and its 8 neighbours",
+        "Most new positions are in the same square, so nothing moves",
+        "At the end, calculate the real distance for these few taxis"
+      ],
+      "trap": "A tree that is sorted by the first coordinate only. The whole strip through the city would still have to be searched.",
+      "change": {
+        "story": "In the centre, one square has 5,000 taxis, and in the villages, most squares are empty.",
+        "answer": "Squares of different sizes: a quadtree divides a square into 4 when it gets too full.",
+        "points": [
+          "A fixed size is bad if the taxis are not evenly spread",
+          "A tree costs more for each move, so first try smaller squares"
+        ]
+      }
+    }
+  ]
+}

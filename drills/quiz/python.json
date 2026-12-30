@@ -1,0 +1,295 @@
+{
+  "formatVersion": 1,
+  "id": "python",
+  "title": "Python",
+  "questions": [
+    {
+      "id": "python-01",
+      "type": "text",
+      "question": "What does this print?\n```\ndef add(x, items=[]):\n    items.append(x)\n    return items\nadd(1)\nprint(add(2))\n```",
+      "answer": "[1, 2]",
+      "explanation": "The default value is created only once, when the function is defined. Use `None` as the default and create the list inside."
+    },
+    {
+      "id": "python-02",
+      "type": "text",
+      "question": "What does this print?\n```\na = [1, 2, 3]\nb = a\nb += [4]\nprint(len(a))\n```",
+      "answer": "4",
+      "explanation": "`a` and `b` are two names for the same list, and `+=` changes this list. With `b = b + [4]`, a new list would be created."
+    },
+    {
+      "id": "python-03",
+      "type": "text",
+      "question": "What does this print?\n```\nfunctions = [lambda: i for i in range(3)]\nprint([f() for f in functions])\n```",
+      "answer": "[2, 2, 2]",
+      "explanation": "The lambdas look for `i` when they are called, and then it is 2. `lambda i=i: i` keeps the value."
+    },
+    {
+      "id": "python-04",
+      "type": "text",
+      "question": "What does this print?\n```\nprint(0.1 + 0.2 == 0.3, round(2.5), round(3.5))\n```",
+      "answer": "False 2 4",
+      "explanation": "0.1 has no exact binary form. And Python rounds a half to the nearest even number."
+    },
+    {
+      "id": "python-05",
+      "type": "text",
+      "question": "What does this print?\n```\nx = [[0] * 2] * 2\nx[0][0] = 1\nprint(x)\n```",
+      "answer": "[[1, 0], [1, 0]]",
+      "explanation": "The outer list contains the same inner list twice. Use `[[0] * 2 for _ in range(2)]`."
+    },
+    {
+      "id": "python-06",
+      "type": "text",
+      "question": "What does this print?\n```\nprint(-7 // 2, -7 % 2)\n```",
+      "answer": "-4 1",
+      "explanation": "`//` rounds down and not to 0. The rest always has the sign of the second number. In C++, the results would be -3 and -1."
+    },
+    {
+      "id": "python-07",
+      "type": "text",
+      "question": "What does this print?\n```\nimport numpy as np\na = np.arange(5)\nb = a[1:3]\nb[0] = 9\nprint(a)\n```",
+      "answer": "[0 9 2 3 4]",
+      "explanation": "A slice of a numpy array is a view of the same memory. For Python lists, a slice is a copy."
+    },
+    {
+      "id": "python-08",
+      "type": "text",
+      "question": "What is the shape of the result?\n```\nimport numpy as np\nprint((np.ones((3, 1)) + np.ones(4)).shape)\n```",
+      "answer": "(3, 4)",
+      "explanation": "This is broadcasting: the shapes are compared from the right, and a 1 is repeated to fit."
+    },
+    {
+      "id": "python-09",
+      "type": "text",
+      "question": "What does this print?\n```\nimport pandas as pd\na = pd.Series([1, 2], index=[\"x\", \"y\"])\nb = pd.Series([10, 20], index=[\"y\", \"z\"])\nprint((a + b).isna().sum())\n```",
+      "answer": "2",
+      "explanation": "pandas joins by label. Only `y` is in both, so `x` and `z` are missing."
+    },
+    {
+      "id": "python-10",
+      "type": "text",
+      "question": "What does this print?\n```\nimport pandas as pd\nprint(pd.Series([100, 110, 99]).pct_change().round(2).tolist()[1:])\n```",
+      "answer": "[0.1, -0.1]",
+      "explanation": "Up 10 percent and then down 10 percent gives 99 and not 100."
+    },
+    {
+      "id": "python-11",
+      "type": "text",
+      "question": "What does this print?\n```\ndef numbers():\n    yield 1\n    yield 2\nn = numbers()\nprint(sum(n), sum(n))\n```",
+      "answer": "3 0",
+      "explanation": "A generator can be used only once. The second `sum` gets nothing."
+    },
+    {
+      "id": "python-12",
+      "type": "text",
+      "question": "What does this print?\n```\nprint([1, 2, 3][5:], \"abc\"[::-1])\n```",
+      "answer": "[] cba",
+      "explanation": "A slice outside of the list is empty and no error. `[5]` without the colon would raise an IndexError."
+    },
+    {
+      "id": "python-13",
+      "type": "choice",
+      "question": "What is the difference between `is` and `==`?",
+      "options": [
+        "`is` compares whether it is the same object, `==` the values",
+        "`is` compares the types of both objects, `==` the values",
+        "`is` is only for numbers and text, `==` is for all objects",
+        "There is no difference, but `is` is a little faster"
+      ],
+      "answer": 0,
+      "explanation": "Use `is` only for `None` and similar single objects. For small numbers, `is` can be true by accident."
+    },
+    {
+      "id": "python-14",
+      "type": "choice",
+      "question": "How long does `x in items` take if `items` is a list, and if it is a set?",
+      "options": [
+        "O(n) for the list, O(1) on average for the set",
+        "O(log n) for the list, O(1) on average for the set",
+        "O(n) for the list, O(log n) for the set",
+        "O(1) for both, because Python uses a hash for both"
+      ],
+      "answer": 0,
+      "explanation": "Before many searches, turn the list into a set."
+    },
+    {
+      "id": "python-15",
+      "type": "choice",
+      "question": "What does the GIL do in standard CPython?",
+      "options": [
+        "Only one thread at a time runs Python code",
+        "Only one process at a time can use the interpreter",
+        "It stops threads from waiting for files or the network",
+        "It makes operations of several lines atomic"
+      ],
+      "answer": 0,
+      "explanation": "Threads still help while waiting for files or the network. For calculations, use processes or numpy, which releases the lock. Since Python 3.13, there are also builds without it."
+    },
+    {
+      "id": "python-16",
+      "type": "choice",
+      "question": "Which object can be a key in a dict?",
+      "options": [
+        "`(1, \"a\")`",
+        "`[1, \"a\"]`",
+        "`{1, \"a\"}`",
+        "`{1: \"a\"}`"
+      ],
+      "answer": 0,
+      "explanation": "A key has to be hashable. A tuple is, as long as everything in it is."
+    },
+    {
+      "id": "python-17",
+      "type": "choice",
+      "question": "What is the fastest way to add 1 to each number in a numpy array with a million elements?",
+      "options": [
+        "`a + 1`",
+        "`np.array([x + 1 for x in a])`",
+        "`np.vectorize(lambda x: x + 1)(a)`",
+        "`for i in range(len(a)): a[i] += 1`"
+      ],
+      "answer": 0,
+      "explanation": "`np.vectorize` is only a loop in Python with a nice name. `a + 1` runs in compiled code."
+    },
+    {
+      "id": "python-18",
+      "type": "choice",
+      "question": "What does `df.groupby(\"symbol\")[\"price\"].transform(\"mean\")` return?",
+      "options": [
+        "One value for each row of `df`",
+        "One value for each symbol",
+        "One value for the whole table",
+        "One table for each symbol"
+      ],
+      "answer": 0,
+      "explanation": "With `.mean()` or `.agg(\"mean\")`, there would be one value for each symbol. `transform` is good for subtracting the average of the own group."
+    },
+    {
+      "id": "python-19",
+      "type": "choice",
+      "question": "You calculate a signal from today's closing price and multiply it by today's return. What is wrong?",
+      "options": [
+        "You use information that you did not have when the day began",
+        "The signal and the return do not have the same unit",
+        "The closing price is not adjusted for dividends",
+        "Returns must be added and never be multiplied"
+      ],
+      "answer": 0,
+      "explanation": "This is look-ahead bias. Use `signal.shift(1)`, so that yesterday's signal earns today's return."
+    },
+    {
+      "id": "python-20",
+      "type": "choice",
+      "question": "What does `pd.merge_asof(trades, quotes, on=\"time\", by=\"symbol\")` do?",
+      "options": [
+        "For each trade, it takes the last quote of its symbol until then",
+        "For each trade, it takes the quote with exactly the same time",
+        "For each quote, it takes the first trade after its time",
+        "For each symbol, it takes the last trade and the last quote"
+      ],
+      "answer": 0,
+      "explanation": "Both tables have to be sorted by time. By default, a quote at exactly the same time counts too."
+    },
+    {
+      "id": "python-21",
+      "type": "text",
+      "question": "What does this print?\n```\ntry:\n    print(\"a\", end=\"\")\n    raise ValueError\nexcept ValueError:\n    print(\"b\", end=\"\")\nelse:\n    print(\"c\", end=\"\")\nfinally:\n    print(\"d\")\n```",
+      "answer": "abd",
+      "explanation": "`else` runs only if there was no exception. `finally` always runs."
+    },
+    {
+      "id": "python-22",
+      "type": "text",
+      "question": "What does this print?\n```\nfrom collections import Counter\nprint(Counter(\"abracadabra\").most_common(1))\n```",
+      "answer": "[('a', 5)]",
+      "explanation": "`Counter` is a dict that counts. `most_common` sorts by the count."
+    },
+    {
+      "id": "python-23",
+      "type": "text",
+      "question": "What does this print?\n```\na, *b, c = range(5)\nprint(b)\n```",
+      "answer": "[1, 2, 3]",
+      "explanation": "The star takes everything that is left, always as a list."
+    },
+    {
+      "id": "python-24",
+      "type": "choice",
+      "question": "Which line sorts a list of dicts by the price, the largest first?",
+      "options": [
+        "`items.sort(key=lambda d: d[\"price\"], reverse=True)`",
+        "`items.sort(d[\"price\"] for d in items)`",
+        "`items = items.sort(key=\"price\")[::-1]`",
+        "`items.sort(lambda a, b: b[\"price\"] - a[\"price\"])`"
+      ],
+      "answer": 0,
+      "explanation": "`sort` changes the list and returns `None`. `sorted` returns a new list."
+    },
+    {
+      "id": "python-25",
+      "type": "open",
+      "question": "How do you make a slow Python program faster? Name the steps in the right order.",
+      "points": [
+        "Measure first, for example with `cProfile` or `py-spy`.",
+        "Then a better algorithm or data structure, such as a dict and not a loop through a list.",
+        "Then vectorize with numpy, and only at the end use Numba, Cython or C++."
+      ],
+      "explanation": "Often, one single line needs most of the time."
+    },
+    {
+      "id": "python-26",
+      "type": "open",
+      "question": "What is a decorator?",
+      "points": [
+        "A function that takes a function and returns a new one.",
+        "`@name` above `def f` means `f = name(f)`.",
+        "Examples: `functools.cache`, measuring time, trying again after an error."
+      ],
+      "explanation": "`functools.wraps` keeps the name and the description of the original function."
+    },
+    {
+      "id": "python-27",
+      "type": "open",
+      "question": "What is the difference between a list comprehension and a generator expression?",
+      "points": [
+        "`[x for x in y]` creates the whole list in memory at once.",
+        "`(x for x in y)` calculates each value when somebody asks for it.",
+        "A generator can be used only once and has no length."
+      ],
+      "explanation": "`sum(x * x for x in data)` needs almost no memory."
+    },
+    {
+      "id": "python-28",
+      "type": "open",
+      "question": "What does `with open(name) as file:` do for you?",
+      "points": [
+        "The file is closed at the end of the block, also after an exception.",
+        "It calls `__enter__` at the beginning and `__exit__` at the end.",
+        "One can write own ones, for example with `contextlib.contextmanager`."
+      ],
+      "explanation": "This is the same idea as RAII in C++."
+    },
+    {
+      "id": "python-29",
+      "type": "open",
+      "question": "Why is missing data in pandas dangerous? Give examples.",
+      "points": [
+        "`mean` and `sum` silently leave out missing values.",
+        "Filling with the last value can hide that a share was not traded for weeks.",
+        "A column of whole numbers with a missing value becomes float, and NaN is not equal to itself."
+      ],
+      "explanation": "Count the missing values before you decide what to do with them."
+    },
+    {
+      "id": "python-30",
+      "type": "open",
+      "question": "How do you test that a backtest does not look into the future?",
+      "points": [
+        "Change all prices after a day t. All decisions until t must stay the same.",
+        "Shift the signal by one more day. If the result falls to nothing, be suspicious.",
+        "Check that every average or normalization uses only the past, and not the whole table."
+      ],
+      "explanation": "A result that is too good is usually a mistake."
+    }
+  ]
+}

@@ -1,0 +1,360 @@
+{
+  "formatVersion": 1,
+  "id": "networking",
+  "title": "Networking",
+  "questions": [
+    {
+      "id": "networking-01",
+      "type": "choice",
+      "question": "What does TCP guarantee that UDP does not?",
+      "options": [
+        "All bytes arrive, in the right order and only once",
+        "Every message arrives within a fixed time",
+        "The data is encrypted between both computers",
+        "One message can be sent to many receivers"
+      ],
+      "answer": 0,
+      "explanation": "If the connection breaks, TCP cannot help either. But the program learns about it."
+    },
+    {
+      "id": "networking-02",
+      "type": "choice",
+      "question": "Why do exchanges usually send market data with UDP multicast?",
+      "options": [
+        "One packet reaches all receivers, and nobody waits for a slow one",
+        "It is the only protocol in which packets have sequence numbers",
+        "It guarantees that all receivers get every packet at least once",
+        "It is encrypted, so that only customers can read the prices"
+      ],
+      "answer": 0,
+      "explanation": "The sequence numbers are inside the messages of the exchange. The receiver finds gaps with them and asks for missing data in another way."
+    },
+    {
+      "id": "networking-03",
+      "type": "choice",
+      "question": "Why are orders usually sent with TCP?",
+      "options": [
+        "Each order has to arrive exactly once and in the right order",
+        "TCP is faster than UDP as soon as the connection is open",
+        "UDP packets are too small for the data of an order",
+        "Exchanges are not allowed to use UDP for customers"
+      ],
+      "answer": 0,
+      "explanation": "There is also a session on top with sequence numbers, so that both sides agree after a reconnect."
+    },
+    {
+      "id": "networking-04",
+      "type": "number",
+      "question": "How many packets does the TCP handshake need before the client can send data?",
+      "answer": 3,
+      "tolerance": 0,
+      "explanation": "SYN, SYN-ACK, ACK. The client can already send data together with the last one."
+    },
+    {
+      "id": "networking-05",
+      "type": "choice",
+      "question": "What does Nagle's algorithm do, and how do you turn it off?",
+      "options": [
+        "It collects small pieces of data. `TCP_NODELAY` turns it off",
+        "It sends every packet twice. `SO_REUSEADDR` turns it off",
+        "It compresses large packets. `TCP_QUICKACK` turns it off",
+        "It slows down fast senders. `SO_SNDBUF` turns it off"
+      ],
+      "answer": 0,
+      "explanation": "Together with delayed acknowledgements, it can add 40 milliseconds. This would be terrible for orders."
+    },
+    {
+      "id": "networking-06",
+      "type": "choice",
+      "question": "You send \"hello\" and \"world\" with two calls of `send` on a TCP socket. What can the first `recv` return?",
+      "options": [
+        "Any beginning of \"helloworld\", also \"hellow\"",
+        "Always \"hello\", because each `send` is one message",
+        "\"hello\" or \"helloworld\", but never a part of a word",
+        "\"hello\" or \"world\", because the order can change"
+      ],
+      "answer": 0,
+      "explanation": "TCP is a stream of bytes without borders. So a protocol needs a length or a separator, and the receiver needs a buffer."
+    },
+    {
+      "id": "networking-07",
+      "type": "choice",
+      "question": "What does a return value of 0 from `recv` on a TCP socket mean?",
+      "options": [
+        "The other side has closed its direction of the connection",
+        "There is no data at the moment, try again later",
+        "An error has happened, and `errno` says which one",
+        "An empty message has arrived from the other side"
+      ],
+      "answer": 0,
+      "explanation": "Without data, a non-blocking socket returns -1 with `EAGAIN`."
+    },
+    {
+      "id": "networking-08",
+      "type": "number",
+      "question": "What is the smallest number of bytes in a UDP header?",
+      "answer": 8,
+      "tolerance": 0,
+      "explanation": "Ports of the source and the target, the length, and a checksum: 4 times 2 bytes. A TCP header has at least 20."
+    },
+    {
+      "id": "networking-09",
+      "type": "number",
+      "question": "What is the usual MTU of Ethernet in bytes?",
+      "answer": 1500,
+      "tolerance": 0,
+      "explanation": "Larger IP packets are divided. If one part of a UDP message is lost, the whole message is lost, so market data stays below this."
+    },
+    {
+      "id": "networking-10",
+      "type": "number",
+      "question": "How long does light need in a fibre for 1,000 km, one way, in milliseconds?",
+      "answer": 5,
+      "tolerance": 0.3,
+      "explanation": "In glass, light travels about 200,000 km per second. Microwaves through the air are about 50 percent faster than this."
+    },
+    {
+      "id": "networking-11",
+      "type": "choice",
+      "question": "What is the difference between bandwidth and latency?",
+      "options": [
+        "How much per second, and how long until the first byte arrives",
+        "How long until the first byte arrives, and how much per second",
+        "The speed of the cable, and the speed of the program at the end",
+        "The speed for downloads, and the speed for uploads"
+      ],
+      "answer": 0,
+      "explanation": "A truck full of hard disks has a very large bandwidth and a terrible latency."
+    },
+    {
+      "id": "networking-12",
+      "type": "number",
+      "question": "What is the bandwidth-delay product of a 1 Gbit/s connection with 80 ms round trip time, in megabytes?",
+      "answer": 10,
+      "tolerance": 0.01,
+      "explanation": "10^9 bits/s * 0.08 s = 80 million bits = 10 million bytes. This much data is on its way, so the TCP window has to be at least this large."
+    },
+    {
+      "id": "networking-13",
+      "type": "choice",
+      "question": "In which byte order are numbers usually sent in network protocols?",
+      "options": [
+        "Big endian, so the most important byte first",
+        "Little endian, so the least important byte first",
+        "The order of the sender, which is written in the header",
+        "The order does not matter, because the card converts it"
+      ],
+      "answer": 0,
+      "explanation": "x86 and most ARM systems use little endian, so programs use `ntohl` or `std::byteswap`. Some exchange protocols are little endian on purpose."
+    },
+    {
+      "id": "networking-14",
+      "type": "choice",
+      "question": "What does ARP do?",
+      "options": [
+        "It finds the MAC address that belongs to an IP address",
+        "It finds the IP address that belongs to a name",
+        "It gives an IP address to a new computer",
+        "It finds the shortest way to another network"
+      ],
+      "answer": 0,
+      "explanation": "DNS is for names, and DHCP gives addresses."
+    },
+    {
+      "id": "networking-15",
+      "type": "choice",
+      "question": "What is the TIME_WAIT state of a TCP connection good for?",
+      "options": [
+        "Late packets of the old connection do not reach a new one",
+        "The server has time to accept the next connection",
+        "The client can open the same connection again faster",
+        "Both sides wait until all data is written to the disk"
+      ],
+      "answer": 0,
+      "explanation": "The side that closes first stays in this state for a while. A server that is restarted needs `SO_REUSEADDR` because of it."
+    },
+    {
+      "id": "networking-16",
+      "type": "choice",
+      "question": "What does a switch look at to decide where a packet goes?",
+      "options": [
+        "The MAC address of the target",
+        "The IP address of the target",
+        "The port number of the target",
+        "The name of the target computer"
+      ],
+      "answer": 0,
+      "explanation": "This is layer 2. A router uses the IP address, which is layer 3."
+    },
+    {
+      "id": "networking-17",
+      "type": "choice",
+      "question": "The receiver of a TCP connection reads too slowly. What happens?",
+      "options": [
+        "The window becomes 0, and the sender has to stop",
+        "The oldest packets are thrown away and sent again later",
+        "The connection is closed after the first lost packet",
+        "The sender makes the packets smaller until it fits"
+      ],
+      "answer": 0,
+      "explanation": "This is flow control. Congestion control is something else: it protects the network and not the receiver."
+    },
+    {
+      "id": "networking-18",
+      "type": "choice",
+      "question": "How do you notice that you have lost a UDP packet with market data?",
+      "options": [
+        "The next packet has a sequence number that is too high",
+        "`recv` returns an error for the lost packet",
+        "The checksum of the next packet is wrong",
+        "The sender sends a message about the lost packet"
+      ],
+      "answer": 0,
+      "explanation": "Then you ask for a replay, or load a snapshot and continue from there."
+    },
+    {
+      "id": "networking-19",
+      "type": "choice",
+      "question": "What is DNS caching good for, and what is its danger?",
+      "options": [
+        "Fewer requests, but a change takes time to reach everybody",
+        "Faster packets, but they can arrive in the wrong order",
+        "Safer connections, but only for names that are already known",
+        "Smaller packets, but the server needs more memory for them"
+      ],
+      "answer": 0,
+      "explanation": "The TTL of an entry says how long it may be kept."
+    },
+    {
+      "id": "networking-20",
+      "type": "choice",
+      "question": "Which tool shows the packets that go through a network card?",
+      "options": [
+        "`tcpdump`",
+        "`netstat`",
+        "`ping`",
+        "`traceroute`"
+      ],
+      "answer": 0,
+      "explanation": "Its files can be opened with Wireshark. `ss` or `netstat` show the open connections."
+    },
+    {
+      "id": "networking-21",
+      "type": "choice",
+      "question": "What does a program have to do to receive multicast packets?",
+      "options": [
+        "Join the group with `IP_ADD_MEMBERSHIP` on a UDP socket",
+        "Connect to the sender with `connect` on a TCP socket",
+        "Set the network card so that it receives all packets",
+        "Ask the sender to put its address on a list"
+      ],
+      "answer": 0,
+      "explanation": "The network learns about it through IGMP, and switches send the packets only to those who have joined."
+    },
+    {
+      "id": "networking-22",
+      "type": "choice",
+      "question": "What is head-of-line blocking in TCP?",
+      "options": [
+        "One lost packet stops everything after it until it arrives again",
+        "A large packet blocks the cable for all smaller ones",
+        "The first connection of a server blocks all later ones",
+        "The header has to be read before the data can be used"
+      ],
+      "answer": 0,
+      "explanation": "The data after it is already there, but the program cannot see it. For old prices, this is bad: they are worth nothing when they finally come."
+    },
+    {
+      "id": "networking-23",
+      "type": "choice",
+      "question": "What does a heartbeat message solve?",
+      "options": [
+        "A dead connection looks the same as a quiet one",
+        "The clock of both computers must be the same",
+        "Packets get lost if the connection is too quiet",
+        "The other side has to know how fast it may send"
+      ],
+      "answer": 0,
+      "explanation": "If a cable is pulled out, nobody sends a message about it. Without heartbeats, one notices it only much later."
+    },
+    {
+      "id": "networking-24",
+      "type": "choice",
+      "question": "You need 20 microseconds to react, and your competitor needs 21. Both get the same price at the same time. What do you win?",
+      "options": [
+        "Usually everything, because the first order gets the good price",
+        "About 5 percent more, because you are 5 percent faster",
+        "Nothing, because exchanges mix orders of the same millisecond",
+        "Half of the trades, because both are almost equally fast"
+      ],
+      "answer": 0,
+      "explanation": "At the same price, most exchanges use the order of arrival. Some markets add a short delay to make this race less important."
+    },
+    {
+      "id": "networking-25",
+      "type": "open",
+      "question": "Explain what happens in the network when you open a web page for the first time.",
+      "points": [
+        "DNS finds the IP address of the name.",
+        "TCP opens a connection with three packets, and TLS agrees on keys.",
+        "The browser sends the HTTP request, and the answer comes in many packets."
+      ],
+      "explanation": "ARP is needed too, to find the router in your own network."
+    },
+    {
+      "id": "networking-26",
+      "type": "open",
+      "question": "Your program receives market data on two identical lines. How do you use them?",
+      "points": [
+        "Take each sequence number from the line where it arrives first, and ignore the second copy.",
+        "A gap on one line is often closed by the other, so wait a short time before you ask for a replay.",
+        "Watch both lines: if one is silent or far behind, raise an alarm."
+      ],
+      "explanation": "This is called A/B arbitration."
+    },
+    {
+      "id": "networking-27",
+      "type": "open",
+      "question": "How would you build a protocol for orders on top of TCP?",
+      "points": [
+        "Every message has a length and a type, so that the receiver finds the borders.",
+        "Every message has a sequence number, and after a reconnect, both sides say what they have seen last.",
+        "Heartbeats, a login, and a clear answer for each order: accepted, rejected or filled."
+      ],
+      "explanation": "Each order needs its own id, so that sending it again does not create a second one."
+    },
+    {
+      "id": "networking-28",
+      "type": "open",
+      "question": "Why does a program with many connections use non-blocking sockets?",
+      "points": [
+        "A blocking `recv` stops the whole thread until data comes on this one connection.",
+        "With `epoll` and non-blocking sockets, one thread can serve thousands of them.",
+        "Each connection needs its own buffer, because messages can arrive in parts."
+      ],
+      "explanation": "One thread per connection is simpler, and it is fine for a few of them."
+    },
+    {
+      "id": "networking-29",
+      "type": "open",
+      "question": "You measure 100 microseconds from a price to your order. How do you find out where the time goes?",
+      "points": [
+        "Take timestamps at each step: network card, after reading, after the decision, before sending.",
+        "Compare with timestamps from outside, for example from a capture at the switch, because a program does not see its own kernel time.",
+        "Look at the distribution and not only at the average."
+      ],
+      "explanation": "The clocks of several computers have to be synchronized, for example with PTP."
+    },
+    {
+      "id": "networking-30",
+      "type": "open",
+      "question": "What is the difference between unicast, broadcast and multicast?",
+      "points": [
+        "Unicast goes to one receiver.",
+        "Broadcast goes to everybody in the same network.",
+        "Multicast goes to everybody who has joined a group."
+      ],
+      "explanation": "Multicast addresses of IPv4 go from 224.0.0.0 to 239.255.255.255."
+    }
+  ]
+}

@@ -8,9 +8,11 @@ import { Challenges } from './challenges/challenges.ts';
 import type { LoadedChallenges } from './challenges/load.ts';
 import { challengeRoutes } from './challenges/routes.ts';
 import type { Db } from './db.ts';
+import { NO_DRILLS, type LoadedDrills } from './drills/load.ts';
+import { drillRoutes } from './drills/routes.ts';
 import { listProblems, listSubmissions, loadDashboard, loadSubmission, toFiles } from './history.ts';
 import { splitTests } from './problems/format.ts';
-import { Interviews } from './interviews/interviews.ts';
+import { Interviews, type Clock } from './interviews/interviews.ts';
 import { interviewRoutes } from './interviews/routes.ts';
 import { ImportJob, type ImportState } from './problems/import.ts';
 import type { ProblemStore, StoredProblem } from './problems/store.ts';
@@ -29,6 +31,9 @@ export interface AppOptions {
   challenges?: LoadedChallenges;
   /** The store must use the same ones. */
   interviews?: Interviews;
+  drills?: LoadedDrills;
+  /** The time for the drills. Tests can change it. */
+  clock?: Clock;
   toolchain: Promise<ToolchainResult>;
   /** Looked for when it is needed, so that C++ never waits for it. */
   python: () => Promise<PythonResult>;
@@ -75,7 +80,7 @@ function stream<T>(
   send(source.state);
 }
 
-export function buildApp({ db, store, challenges: loaded = { challenges: new Map(), skipped: [] }, interviews = new Interviews(db), toolchain, python, port, limits }: AppOptions): FastifyInstance {
+export function buildApp({ db, store, challenges: loaded = { challenges: new Map(), skipped: [] }, interviews = new Interviews(db), drills = NO_DRILLS, clock = Date.now, toolchain, python, port, limits }: AppOptions): FastifyInstance {
   const app = Fastify({ bodyLimit: 2 * 1024 * 1024, forceCloseConnections: true });
   const queue = new JobQueue();
   const workspaces = new Workspaces({ db, store, interviews, queue, toolchain, python, ...(limits ? { limits } : {}) });
@@ -150,6 +155,7 @@ export function buildApp({ db, store, challenges: loaded = { challenges: new Map
   workspaceRoutes(app, workspaces, stream);
   challengeRoutes(app, challenges, stream);
   interviewRoutes(app, interviews, store, { toolchain, python });
+  drillRoutes(app, db, drills, clock);
 
   app.addContentTypeParser('application/zip', { parseAs: 'buffer', bodyLimit: ZIP_LIMITS.archiveBytes }, (_request, body, done) => done(null, body));
   app.post('/api/imports', { bodyLimit: ZIP_LIMITS.archiveBytes }, async (request, reply) => {

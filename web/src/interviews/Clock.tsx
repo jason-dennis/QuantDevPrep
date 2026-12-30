@@ -5,8 +5,8 @@ import { refreshRunning, useRemaining, useRunning } from './running.ts';
 
 const LATE = 5 * 60_000;
 
-/** The time that is left. In the last 5 minutes, it has another colour. */
-export function Clock({ endsAt, onEnd }: { endsAt: number; onEnd: () => void }) {
+/** The time that is left. In the last 5 minutes, or in the last `late` milliseconds, it has another colour. */
+export function Clock({ endsAt, onEnd, late = LATE }: { endsAt: number; onEnd: () => void; late?: number }) {
   const left = useRemaining(endsAt);
   const over = left === 0;
   const end = useRef(onEnd);
@@ -17,7 +17,7 @@ export function Clock({ endsAt, onEnd }: { endsAt: number; onEnd: () => void }) 
     const timer = setTimeout(() => end.current(), 300);
     return () => clearTimeout(timer);
   }, [over]);
-  return <span role="timer" aria-label="Time left" className={`clock ${left <= LATE ? 'late' : ''}`}>{clock(left)}</span>;
+  return <span role="timer" aria-label="Time left" className={`clock ${left <= late ? 'late' : ''}`}>{clock(left)}</span>;
 }
 
 /** Above every page while an interview is running. Its own page has a clock already. */
