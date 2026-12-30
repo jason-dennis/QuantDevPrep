@@ -14,6 +14,9 @@ export let page: Page;
 export let server: Awaited<ReturnType<typeof testServer>>;
 /** Tests can take Python away. */
 export const withoutPython = (message: string): void => { pythonAnswer = () => Promise.resolve({ ok: false, message }); };
+/** For a test in which the server refuses exactly one input. Chrome reports that as an error. */
+export const expectOneRefusal = (): void => { refusals = 1; };
+let refusals = 0;
 let pythonAnswer: () => Promise<PythonResult> = findPython;
 /** Every answer of the API, for checking what reached the browser. */
 export let received: string;
@@ -37,6 +40,7 @@ export function describePages(name: string, tests: () => void, challenges?: Load
       await server.app.listen({ port: server.port, host: '127.0.0.1' });
       const context = await browser!.newContext({ viewport: { width: 1440, height: 900 } });
       problems = [];
+      refusals = 0;
       received = '';
       page = await context.newPage();
       page.setDefaultTimeout(10_000);
@@ -44,7 +48,7 @@ export function describePages(name: string, tests: () => void, challenges?: Load
       page.on('request', (r) => { if (!/^(data:|blob:|http:\/\/localhost:)/.test(r.url())) problems.push(`Outside request: ${r.url()}`); });
       page.on('response', (r) => { if (r.url().includes('/api/')) void r.text().then((t) => { received += t; }, () => undefined); });
       page.on('pageerror', (e) => problems.push(e.message));
-      page.on('console', (m) => { if (m.type() === 'error') problems.push(m.text()); });
+      page.on('console', (m) => { if (m.type() === 'error' && !(m.text().includes('status of 400') && refusals-- > 0)) problems.push(m.text()); });
     });
     afterEach(async () => {
       await page.context().close();

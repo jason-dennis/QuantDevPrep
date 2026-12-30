@@ -64,6 +64,8 @@ describePages('interview', () => {
     await page.reload();
     await expect.poll(() => page.getByRole('textbox').inputValue()).toBe('Read the statement first.');
 
+    await page.getByRole('link', { name: 'Dashboard' }).click();
+    await see('1 of 2 stages passed');
     await page.getByRole('link', { name: 'Problems' }).first().click();
     await see('Upsolve');
     await see('0 of 1 solved');

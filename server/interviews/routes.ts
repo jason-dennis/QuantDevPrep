@@ -2,6 +2,7 @@ import type { FastifyInstance } from 'fastify';
 import type { ProblemStore } from '../problems/store.ts';
 import { RequestError } from '../request-error.ts';
 import { findRunner, type Environments } from '../runner/languages.ts';
+import type { Language } from '../runner/types.ts';
 import { object } from '../workspace/routes.ts';
 import type { Interviews } from './interviews.ts';
 
@@ -11,6 +12,9 @@ export function interviewRoutes(app: FastifyInstance, interviews: Interviews, st
   type Number = { Params: { number: number } };
   app.get('/api/interviews', () => interviews.list());
   app.get('/api/interviews/running', () => ({ running: interviews.running() }));
+  app.get<{ Querystring: { language: Language } }>('/api/interviews/last', {
+    schema: { querystring: object({ language: { enum: ['cpp', 'python'] } }) },
+  }, ({ query }) => ({ interviews: interviews.last(query.language, 4) }));
   app.get<Number>('/api/interviews/:number', { schema: { params } }, ({ params: p }) => interviews.view(p.number));
 
   app.post<Number>('/api/interviews/:number/start', { schema: { params } }, async ({ params: p }) => {

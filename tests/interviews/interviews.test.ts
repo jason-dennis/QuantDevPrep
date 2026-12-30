@@ -40,7 +40,7 @@ const result = async (): Promise<InterviewResult> => {
 };
 /** Everything that a page could ask for. */
 const everything = async () => (await Promise.all([
-  '/api/interviews', '/api/interviews/running', '/api/problems', '/api/submissions', '/api/submissions/1', '/api/dashboard', '/api/dashboard?language=python',
+  '/api/interviews', '/api/interviews/running', '/api/interviews/last?language=cpp', '/api/problems', '/api/submissions', '/api/submissions/1', '/api/dashboard', '/api/dashboard?language=python',
 ].map((url) => request('GET', url)))).map((r) => r.body).join('\n');
 
 describe('secrets', () => {
@@ -161,6 +161,8 @@ describe('start and end', () => {
     expect((await begin()).json()).toEqual({ message: 'You have already done this interview. Each one can be done only once.' });
     expect((await begin(3)).status).toBe(404);
     expect(await result()).toMatchObject({ end: 'gave_up', usedMs: 0 });
+    expect(await get('/api/interviews/last?language=cpp')).toEqual({ interviews: [{ number: 1, date: new Date(now).toISOString(), stagesPassed: 0, stages: 2 }] });
+    expect(await get('/api/interviews/last?language=python')).toEqual({ interviews: [] });
   });
 
   test('the reflection is saved after the end', async () => {

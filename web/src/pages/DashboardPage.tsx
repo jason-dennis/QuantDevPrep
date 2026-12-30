@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { Link } from 'wouter';
-import type { ActivityRow, ChallengeList, Dashboard, Language, SubmissionRow } from '../../../server/api-types.ts';
+import type { ActivityRow, ChallengeList, Dashboard, Language, LastInterview, QuizList, SubmissionRow } from '../../../server/api-types.ts';
 import { useApi } from '../api.ts';
-import { dateTime, points, shortDate } from '../format.ts';
+import { count, dateTime, points, shortDate } from '../format.ts';
 import { LANGUAGE_NAMES, LanguageSwitch, useLanguage } from '../language.tsx';
 import { ResultStatus, testCount } from '../submissions.tsx';
 import { Message, Page } from '../ui.tsx';
@@ -120,6 +120,45 @@ function TradingScores({ language }: { language: Language }) {
   );
 }
 
+/** The quiz is the same for both languages. */
+function Today() {
+  const { data } = useApi<QuizList>('/drills/quiz');
+  if (!data || data.all.total === 0) return null;
+  const { due, new: fresh } = data.all;
+  return (
+    <Card title="Today">
+      <div className="continue">
+        <div>
+          <div className="continue-title">{due > 0 ? `${count(due, 'quiz question')} due` : 'No quiz question is due'}</div>
+          <div className="label">{fresh > 0 ? `${count(fresh, 'new question')} left` : 'No new questions left'}</div>
+        </div>
+        {(due > 0 || fresh > 0) && <Link className="button primary" href="/drills/quiz/all">Start the quiz</Link>}
+      </div>
+    </Card>
+  );
+}
+
+function LastInterviews({ language }: { language: Language }) {
+  const { data } = useApi<{ interviews: LastInterview[] }>(`/interviews/last?language=${language}`);
+  if (!data) return null;
+  return (
+    <Card title="Last interviews">
+      {data.interviews.length === 0 ? <p className="card-empty muted">Interviews that you have done will be listed here.</p> : (
+        <table className="table best-scores">
+          <tbody>
+            {data.interviews.map((i) => (
+              <tr key={i.number}>
+                <th scope="row"><Link href={`/interview/${i.number}`}>Interview {i.number}</Link></th>
+                <td className="right">{shortDate(i.date)}</td><td className="right">{i.stagesPassed} of {i.stages} stages passed</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
+    </Card>
+  );
+}
+
 function activityText({ kind, title, stage }: ActivityRow): string {
   if (kind === 'draft') return `Saved ${title} as a draft`;
   return kind === 'solved' ? `Solved ${title}` : `Passed stage ${stage} of ${title}`;
@@ -144,11 +183,13 @@ function Content({ language }: { language: Language }) {
         <div className="dashboard-grid">
           <div>
             <Card title="Continue"><Continue data={data} language={language} /></Card>
+            <Today />
             <Card title="Recent submissions"><Submissions rows={data.submissions} /></Card>
           </div>
           <div>
             <Card title="Progress"><Progress categories={data.categories} /></Card>
             <TradingScores language={language} />
+            <LastInterviews language={language} />
             <Card title="Recent activity">
               {data.activity.length === 0
                 ? <p className="card-empty muted">Passed stages and solved problems will be listed here.</p>
